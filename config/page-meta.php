@@ -97,6 +97,10 @@ return [
         'title' => 'Air Freight Operations (Vận Tải Hàng Không) | Cargo FMS',
         'description' => 'Air cargo consignments, gross/volumetric/chargeable weight calculations, flight dispatch, and security screening.',
     ],
+    '/operations/job-closing' => [
+        'title' => 'Job Closing & Financial Reconciliation | Cargo FMS',
+        'description' => '2-step shipment closing: operational closing (lock cargo and legs) and financial closing (lock PnL, unbilled charge audit, and margin statement).',
+    ],
     '/docs/hbl' => [
         'title' => 'House Bill of Lading (HBL / HAWB) | Cargo FMS',
         'description' => 'Issue, manage, and print international multimodal House Bills of Lading with revision tracking.',

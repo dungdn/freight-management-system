@@ -34,6 +34,7 @@ class MenuHelper
                     ['name' => 'Ocean Export FCL', 'path' => '/operations/ocean-export'],
                     ['name' => 'Ocean Import FCL', 'path' => '/operations/ocean-import'],
                     ['name' => 'Air Freight', 'path' => '/operations/air-freight'],
+                    ['name' => 'Job Closing & PnL', 'path' => '/operations/job-closing'],
                 ],
             ],
             [

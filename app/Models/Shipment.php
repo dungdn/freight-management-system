@@ -49,6 +49,15 @@ class Shipment extends Model
         'opened_at',
         'completed_at',
         'closed_at',
+        'operational_closed_at',
+        'operational_closed_by',
+        'financial_closed_at',
+        'financial_closed_by',
+        'final_revenue_local',
+        'final_cost_local',
+        'final_gross_profit_local',
+        'final_profit_margin_percent',
+        'closing_notes',
         'created_by',
     ];
 
@@ -63,6 +72,12 @@ class Shipment extends Model
         'opened_at' => 'datetime',
         'completed_at' => 'datetime',
         'closed_at' => 'datetime',
+        'operational_closed_at' => 'datetime',
+        'financial_closed_at' => 'datetime',
+        'final_revenue_local' => 'decimal:4',
+        'final_cost_local' => 'decimal:4',
+        'final_gross_profit_local' => 'decimal:4',
+        'final_profit_margin_percent' => 'decimal:2',
     ];
 
     public function salesOrder(): BelongsTo
@@ -203,6 +218,26 @@ class Shipment extends Model
     public function profitMarginPercent(): float
     {
         $rev = $this->totalRevenueLocal();
-        return $rev > 0 ? ($this->grossProfitLocal() / $rev) * 100 : 0.0;
+        return $rev > 0 ? round(($this->grossProfitLocal() / $rev) * 100, 2) : 0.0;
+    }
+
+    public function operationalCloser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'operational_closed_by');
+    }
+
+    public function financialCloser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'financial_closed_by');
+    }
+
+    public function isOperationallyClosed(): bool
+    {
+        return !is_null($this->operational_closed_at);
+    }
+
+    public function isFinanciallyClosed(): bool
+    {
+        return !is_null($this->financial_closed_at);
     }
 }

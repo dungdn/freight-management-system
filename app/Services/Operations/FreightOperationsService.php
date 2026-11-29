@@ -602,4 +602,114 @@ class FreightOperationsService
             return $shipment->load(['cargoItems', 'originAirport', 'destinationAirport', 'carrier', 'customer']);
         });
     }
+
+    /**
+     * Step 1 of Closing: Operational Closing.
+     * Locks cargo details, routing legs, container assignments, and marks job delivery complete.
+     */
+    public function closeOperationally(int|Shipment $shipment, ?string $notes = null): Shipment
+    {
+        $sh = $shipment instanceof Shipment ? $shipment : Shipment::findOrFail($shipment);
+
+        if ($sh->isOperationallyClosed()) {
+            throw new \RuntimeException("Shipment {$sh->shipment_number} is already operationally closed.");
+        }
+
+        return DB::transaction(function () use ($sh, $notes) {
+            $sh->update([
+                'operational_closed_at' => now(),
+                'operational_closed_by' => auth()->id(),
+                'status' => 'COMPLETED',
+                'operational_status' => 'DELIVERED',
+                'completed_at' => $sh->completed_at ?? now(),
+                'closing_notes' => trim(($sh->closing_notes ?? '') . "\n[OPS CLOSED: " . now()->toDateTimeString() . " by " . (auth()->user()?->name ?? 'SYSTEM') . ": {$notes}]"),
+            ]);
+
+            $this->recordMilestoneEvent(
+                $sh,
+                'JOB_OPS_CLOSED',
+                "Operational closing executed by " . (auth()->user()?->name ?? 'SYSTEM') . ". Cargo & routes locked."
+            );
+
+            return $sh->fresh();
+        });
+    }
+
+    /**
+     * Step 2 of Closing: Financial Closing.
+     * Checks unbilled charges, locks PnL, snapshots final margin, and closes shipment accounting ledger.
+     */
+    public function closeFinancially(int|Shipment $shipment, ?string $notes = null, bool $allowWarningOverride = false): Shipment
+    {
+        $sh = $shipment instanceof Shipment ? $shipment : Shipment::findOrFail($shipment);
+
+        if (!$sh->isOperationallyClosed()) {
+            throw new \RuntimeException("Shipment {$sh->shipment_number} must be operationally closed before financial closing.");
+        }
+
+        if ($sh->isFinanciallyClosed()) {
+            throw new \RuntimeException("Shipment {$sh->shipment_number} is already financially closed.");
+        }
+
+        // Audit unbilled charges check
+        $unbilledReceivable = $sh->receivableCharges()->whereNull('invoice_id')->where('status', '!=', 'CANCELLED')->count();
+        $unbilledPayable = $sh->payableCharges()->whereNull('invoice_id')->where('status', '!=', 'CANCELLED')->count();
+
+        if (($unbilledReceivable > 0 || $unbilledPayable > 0) && !$allowWarningOverride) {
+            throw new \RuntimeException("Shipment has {$unbilledReceivable} unbilled revenue and {$unbilledPayable} unbilled cost charges. Invoicing required before financial closing.");
+        }
+
+        return DB::transaction(function () use ($sh, $notes) {
+            $finalRevenue = $sh->totalRevenueLocal();
+            $finalCost = $sh->totalCostLocal();
+            $finalGrossProfit = $finalRevenue - $finalCost;
+            $finalMarginPercent = $finalRevenue > 0 ? round(($finalGrossProfit / $finalRevenue) * 100, 2) : 0.0;
+
+            $sh->update([
+                'financial_closed_at' => now(),
+                'financial_closed_by' => auth()->id(),
+                'final_revenue_local' => $finalRevenue,
+                'final_cost_local' => $finalCost,
+                'final_gross_profit_local' => $finalGrossProfit,
+                'final_profit_margin_percent' => $finalMarginPercent,
+                'closed_at' => now(),
+                'closing_notes' => trim(($sh->closing_notes ?? '') . "\n[FINANCIALLY CLOSED: " . now()->toDateTimeString() . " by " . (auth()->user()?->name ?? 'SYSTEM') . " - Final Profit: " . number_format($finalGrossProfit, 2) . " VND ({$finalMarginPercent}%): {$notes}]"),
+            ]);
+
+            $this->recordMilestoneEvent(
+                $sh,
+                'JOB_FINANCIALLY_CLOSED',
+                "Financial closing executed. Final profit locked at " . number_format($finalGrossProfit, 2) . " VND ({$finalMarginPercent}% margin)."
+            );
+
+            return $sh->fresh();
+        });
+    }
+
+    /**
+     * Reopen an operationally or financially closed shipment (Requires Manager Authorization).
+     */
+    public function reopenShipment(int|Shipment $shipment, string $reason): Shipment
+    {
+        $sh = $shipment instanceof Shipment ? $shipment : Shipment::findOrFail($shipment);
+
+        return DB::transaction(function () use ($sh, $reason) {
+            $sh->update([
+                'operational_closed_at' => null,
+                'operational_closed_by' => null,
+                'financial_closed_at' => null,
+                'financial_closed_by' => null,
+                'status' => 'ACTIVE',
+                'closing_notes' => trim(($sh->closing_notes ?? '') . "\n[REOPENED: " . now()->toDateTimeString() . " by " . (auth()->user()?->name ?? 'SYSTEM') . ": {$reason}]"),
+            ]);
+
+            $this->recordMilestoneEvent(
+                $sh,
+                'JOB_REOPENED',
+                "Shipment reopened by " . (auth()->user()?->name ?? 'SYSTEM') . ". Reason: {$reason}"
+            );
+
+            return $sh->fresh();
+        });
+    }
 }

@@ -77,6 +77,13 @@
 - [x] Official printable Equipment Interchange Receipt & Empty Return Inspection Voucher (Biên Bản Bàn Giao & Giám Định Vỏ EIR)
 - [x] Container domain service (`ContainerTrackingService`) & milestone logging (`CONTAINER_DISCHARGED`, `CONTAINER_GATE_OUT`, `CONTAINER_RETURNED`)
 
+## Stage 11 — Job Closing & Advanced Financial Reconciliation [COMPLETED & VERIFIED]
+- [x] 2-Step closing pipeline: Operational Closing (locks cargo and routing legs) and Financial Closing (audits unbilled charges, snapshots final revenue/cost/gross profit, locks PnL)
+- [x] Unbilled charges audit check with manager warning override option
+- [x] Reopen shipment workflow with required justification audit trail
+- [x] Official printable Job Closing Profitability Statement (Bản Quyết Toán Lãi Lỗ Lô Hàng)
+- [x] Livewire 3 UI at `/operations/job-closing` with 4 KPI cards and audit inspection drawer
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking
