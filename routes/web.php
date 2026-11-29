@@ -62,8 +62,8 @@ Route::prefix('logistics')->name('logistics.')->group(function () use ($fmsModul
 Route::prefix('billing')->name('billing.')->group(function () use ($fmsModule) {
     Route::get('/invoices', fn () => view('pages.billing.invoices.index', ['title' => 'Customer Invoices & Billing (AR)']))->name('invoices');
     Route::get('/charges', $fmsModule('Shipment Charges & Costing', 'Manage buy/sell charge lines, currency conversions, and gross profit reconciliation.', ['charge_codes', 'charge_categories', 'currencies', 'exchange_rates']))->name('charges');
-    Route::get('/debit-notes', $fmsModule('Debit Notes', 'Issue debit notes to overseas freight agents and clients for origin/destination charges.', ['numbering_sequences', 'business_partners', 'currencies']))->name('debit-notes');
-    Route::get('/credit-notes', $fmsModule('Credit Notes', 'Process billing adjustments, rebates, and credit notes.', ['numbering_sequences', 'business_partners', 'currencies']))->name('credit-notes');
+    Route::get('/debit-notes', fn () => view('pages.billing.debit-notes.index', ['title' => 'Debit Notes (Giấy Báo Nợ Đại Lý / Khách Hàng)']))->name('debit-notes');
+    Route::get('/credit-notes', fn () => view('pages.billing.credit-notes.index', ['title' => 'Credit Notes (Giấy Báo Có Đại Lý / Giảm Trừ)']))->name('credit-notes');
 });
 
 Route::prefix('accounting')->name('accounting.')->group(function () use ($fmsModule) {

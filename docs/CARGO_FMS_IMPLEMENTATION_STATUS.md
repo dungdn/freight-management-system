@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 29 November 2026  
-> **Status:** Stage 1 through Stage 8 (Air Freight & Master B/L) Completed & Verified (67 Feature Tests / 435 Assertions passing)  
+> **Status:** Stage 1 through Stage 8 & Overseas Agent Accounting (DN/CN) Completed & Verified (73 Feature Tests / 468 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -23,6 +23,7 @@
 | **Delivery Orders (D/O)** | `/docs/delivery-orders`| `DeliveryOrderManager`| Inbound D/O draft, e-DO release PIN, port terminal clearance, **Printable Official D/O Layout** | **Completed** |
 | **Transport Orders (POD)**| `/logistics/transport-orders`| `TransportOrderManager`| Trucking dispatch, driver assignments, route stops, **Printable Transport Slip & POD** | **Completed** |
 | **Customer Invoicing** | `/billing/invoices`<br>`/accounting/invoices` | `InvoiceManager` | Compile unbilled charges, payment receipt recording, **Printable Vietnamese VAT Tax Invoice** | **Completed** |
+| **Debit & Credit Notes** | `/billing/debit-notes`<br>`/billing/credit-notes` | `AgentNoteManager` | Overseas agent billing, 50% profit splits, multi-currency notes, **Printable International Debit/Credit Note** | **Completed** |
 
 ---
 
@@ -71,7 +72,9 @@
 - `autoImportChargesFromQuotation()`: Pulls quotation lines into active shipment charges.
 - `calculateShipmentPnL()`: Reconciles total revenue against total cost, computing gross profit and profit margin percentage.
 - `generateInvoiceFromCharges()`: Compiles approved receivable charges into formal customer invoices.
-- `recordPayment()`: Records customer receipts and settles invoices.
+- `generateDebitNote()` & `generateCreditNote()`: Generates official agent notes from shipment charges with `DN26-` and `CN26-` sequences.
+- `createAgentNote()`: Direct agent note creation with dynamic line breakdown (Profit Split, DHC, D/O Fee, Courier) and multi-currency exchange rates.
+- `recordPayment()`: Records customer/agent receipts and settles notes and invoices.
 
 ---
 
@@ -130,10 +133,10 @@
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 16 files
-- **Total Tests Passing:** 67 tests
-- **Total Assertions Passing:** 435 assertions
-- **Test Execution Time:** ~4.42s
+- **Total Test Suites:** 17 files
+- **Total Tests Passing:** 73 tests
+- **Total Assertions Passing:** 468 assertions
+- **Test Execution Time:** ~4.97s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -150,14 +153,15 @@
   13. `Tests\Feature\DeliveryOrderTest` (3 tests)
   14. `Tests\Feature\ShipmentBillingTest` (4 tests)
   15. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  16. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  17. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  16. `Tests\Feature\AgentNoteManagerTest` (6 tests)
+  17. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  18. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 9 — Overseas Agent Accounting & Financial Ledgers:**
-   - `/billing/debit-notes` & `/billing/credit-notes`: Overseas agent profit share & billing reconciliation.
-   - `/accounting/payables`: Carrier & vendor cost settlements and voucher matching.
-   - `/accounting/payments`: Bank settlements & exchange gain/loss tracking.
+1. **Stage 9 (Part 2) — Carrier & Vendor Payables Matching:**
+   - `/accounting/payables`: AP freight bills, carrier cost matching, vendor disbursement control.
+2. **Stage 9 (Part 3) — Receipts & Bank Payments:**
+   - `/accounting/payments`: Bank settlements, multi-currency collections, exchange gain/loss tracking.

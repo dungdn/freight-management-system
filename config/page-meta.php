@@ -105,6 +105,14 @@ return [
         'title' => 'Customer Invoices & Billing (AR) | Cargo FMS',
         'description' => 'Commercial freight invoicing, charge compilation, VAT calculations, and receivables management.',
     ],
+    '/billing/debit-notes' => [
+        'title' => 'Debit Notes (Giấy Báo Nợ Đại Lý / Khách Hàng) | Cargo FMS',
+        'description' => 'Issue official multi-currency Debit Notes to overseas agents and clients for freight charges and profit split.',
+    ],
+    '/billing/credit-notes' => [
+        'title' => 'Credit Notes (Giấy Báo Có Đại Lý / Giảm Trừ) | Cargo FMS',
+        'description' => 'Issue Credit Notes for overseas agent profit share adjustments, rebates, and billing adjustments.',
+    ],
     '/accounting/invoices' => [
         'title' => 'Customer Invoices & AR Ledger | Cargo FMS',
         'description' => 'Commercial freight invoicing, charge compilation, VAT calculations, and receivables management.',

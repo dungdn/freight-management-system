@@ -303,4 +303,217 @@ class ShipmentBillingService
             return $inv;
         });
     }
+
+    /**
+     * Generate an official Debit Note (DN) for an overseas agent or client.
+     */
+    public function generateDebitNote(int|Shipment $shipment, int $partnerId, array $chargeIds = [], array $meta = []): Invoice
+    {
+        $meta['invoice_type'] = 'DEBIT_NOTE';
+        $meta['sequence_type'] = 'DEBIT_NOTE';
+        $meta['remarks'] = $meta['remarks'] ?? "Debit Note for Job {$shipment->shipment_number}";
+
+        return $this->generateNoteFromCharges($shipment, $partnerId, $chargeIds, $meta);
+    }
+
+    /**
+     * Generate an official Credit Note (CN) for an overseas agent or client.
+     */
+    public function generateCreditNote(int|Shipment $shipment, int $partnerId, array $chargeIds = [], array $meta = []): Invoice
+    {
+        $meta['invoice_type'] = 'CREDIT_NOTE';
+        $meta['sequence_type'] = 'CREDIT_NOTE';
+        $meta['remarks'] = $meta['remarks'] ?? "Credit Note for Job {$shipment->shipment_number}";
+
+        return $this->generateNoteFromCharges($shipment, $partnerId, $chargeIds, $meta);
+    }
+
+    /**
+     * Internal generator for Debit / Credit notes from shipment charges.
+     */
+    protected function generateNoteFromCharges(int|Shipment $shipment, int $partnerId, array $chargeIds, array $meta): Invoice
+    {
+        $sh = $shipment instanceof Shipment ? $shipment : Shipment::findOrFail($shipment);
+
+        $query = ShipmentCharge::where('shipment_id', $sh->id)
+            ->where('bill_to_partner_id', $partnerId)
+            ->where('status', 'APPROVED')
+            ->whereNull('invoice_id');
+
+        if (!empty($chargeIds)) {
+            $query->whereIn('id', $chargeIds);
+        }
+
+        $charges = $query->get();
+        if ($charges->isEmpty()) {
+            throw new RuntimeException("No unbilled approved charges found for partner #{$partnerId}.");
+        }
+
+        return DB::transaction(function () use ($sh, $partnerId, $charges, $meta) {
+            $companyId = $sh->company_id;
+            $branchId = $sh->branch_id;
+            $seqType = $meta['sequence_type'] ?? 'DEBIT_NOTE';
+
+            $noteNumber = $meta['note_number'] ?? $this->sequenceService->generate($seqType, $branchId, $companyId);
+            $invoiceType = $meta['invoice_type'] ?? 'DEBIT_NOTE';
+
+            $primaryCurrencyId = $charges->first()->currency_id;
+            $exchangeRate = (float) $charges->first()->exchange_rate;
+
+            $invoice = Invoice::create([
+                'company_id' => $companyId,
+                'branch_id' => $branchId,
+                'invoice_number' => $noteNumber,
+                'invoice_type' => $invoiceType,
+                'shipment_id' => $sh->id,
+                'business_partner_id' => $partnerId,
+                'currency_id' => $primaryCurrencyId,
+                'exchange_rate' => $exchangeRate,
+                'subtotal_amount' => 0,
+                'tax_amount' => 0,
+                'total_amount' => 0,
+                'paid_amount' => 0,
+                'status' => 'APPROVED',
+                'payment_status' => 'UNPAID',
+                'issue_date' => $meta['issue_date'] ?? now()->toDateString(),
+                'due_date' => $meta['due_date'] ?? now()->addDays(30)->toDateString(),
+                'payment_term_id' => $meta['payment_term_id'] ?? null,
+                'remarks' => $meta['remarks'] ?? "{$invoiceType} for Job {$sh->shipment_number}",
+                'created_by' => auth()->id(),
+            ]);
+
+            foreach ($charges as $charge) {
+                InvoiceLine::create([
+                    'invoice_id' => $invoice->id,
+                    'shipment_charge_id' => $charge->id,
+                    'charge_code_id' => $charge->charge_code_id,
+                    'description' => $charge->description,
+                    'unit' => $charge->unit,
+                    'quantity' => $charge->quantity,
+                    'unit_price' => $charge->unit_price,
+                    'amount' => $charge->amount,
+                    'tax_rate' => $charge->tax_rate,
+                    'tax_amount' => $charge->tax_amount,
+                    'total_amount' => $charge->total_amount,
+                ]);
+
+                $charge->update([
+                    'status' => 'INVOICED',
+                    'invoice_id' => $invoice->id,
+                ]);
+            }
+
+            $invoice->recalculateTotals();
+
+            $eventCode = $invoiceType === 'CREDIT_NOTE' ? 'CREDIT_NOTE_ISSUED' : 'DEBIT_NOTE_ISSUED';
+            $this->operationsService->recordMilestoneEvent(
+                $sh,
+                $eventCode,
+                "{$invoiceType} #{$invoice->invoice_number} issued to partner #{$partnerId} (Total: {$invoice->total_amount})"
+            );
+
+            return $invoice->load(['lines', 'partner', 'currency']);
+        });
+    }
+
+    /**
+     * Create an Agent Debit Note or Credit Note with custom lines (e.g. 50% Profit Split).
+     */
+    public function createAgentNote(array $data, array $lines = []): Invoice
+    {
+        $companyId = $data['company_id'] ?? TenantContext::getCompanyId();
+        $branchId = $data['branch_id'] ?? TenantContext::getBranchId();
+
+        if (!$companyId || !$branchId) {
+            throw new InvalidArgumentException('Company and Branch context required.');
+        }
+
+        $noteType = strtoupper($data['note_type'] ?? 'DEBIT_NOTE');
+        if (!in_array($noteType, ['DEBIT_NOTE', 'CREDIT_NOTE'])) {
+            $noteType = 'DEBIT_NOTE';
+        }
+
+        $partnerId = $data['business_partner_id'];
+        $shipmentId = $data['shipment_id'] ?? null;
+
+        return DB::transaction(function () use ($companyId, $branchId, $noteType, $partnerId, $shipmentId, $data, $lines) {
+            $noteNumber = !empty($data['note_number'])
+                ? trim($data['note_number'])
+                : $this->sequenceService->generate($noteType, $branchId, $companyId);
+
+            $invoice = Invoice::create([
+                'company_id' => $companyId,
+                'branch_id' => $branchId,
+                'invoice_number' => $noteNumber,
+                'invoice_type' => $noteType,
+                'shipment_id' => $shipmentId,
+                'business_partner_id' => $partnerId,
+                'currency_id' => $data['currency_id'] ?? 1, // Default USD or primary
+                'exchange_rate' => (float) ($data['exchange_rate'] ?? 1.0),
+                'subtotal_amount' => 0,
+                'tax_amount' => 0,
+                'total_amount' => 0,
+                'paid_amount' => 0,
+                'status' => 'APPROVED',
+                'payment_status' => 'UNPAID',
+                'issue_date' => $data['issue_date'] ?? now()->toDateString(),
+                'due_date' => $data['due_date'] ?? now()->addDays(30)->toDateString(),
+                'payment_term_id' => $data['payment_term_id'] ?? null,
+                'remarks' => $data['remarks'] ?? "{$noteType} #{$noteNumber}",
+                'created_by' => auth()->id(),
+            ]);
+
+            if (!empty($lines)) {
+                foreach ($lines as $line) {
+                    $qty = (float) ($line['quantity'] ?? 1);
+                    $price = (float) ($line['unit_price'] ?? 0);
+                    $amount = $qty * $price;
+                    $taxRate = (float) ($line['tax_rate'] ?? 0);
+                    $taxAmount = $amount * ($taxRate / 100);
+
+                    InvoiceLine::create([
+                        'invoice_id' => $invoice->id,
+                        'charge_code_id' => $line['charge_code_id'] ?? null,
+                        'description' => $line['description'] ?? 'Agent Charge / Adjustment',
+                        'unit' => $line['unit'] ?? 'SET',
+                        'quantity' => $qty,
+                        'unit_price' => $price,
+                        'amount' => $amount,
+                        'tax_rate' => $taxRate,
+                        'tax_amount' => $taxAmount,
+                        'total_amount' => $amount + $taxAmount,
+                    ]);
+                }
+            } else {
+                // Default placeholder line: 50% Profit Share
+                InvoiceLine::create([
+                    'invoice_id' => $invoice->id,
+                    'description' => '50% OVERSEAS AGENT PROFIT SHARE (PROFIT SPLIT)',
+                    'unit' => 'SET',
+                    'quantity' => 1,
+                    'unit_price' => 350.0,
+                    'amount' => 350.0,
+                    'tax_rate' => 0,
+                    'tax_amount' => 0,
+                    'total_amount' => 350.0,
+                ]);
+            }
+
+            $invoice->recalculateTotals();
+
+            if ($shipmentId) {
+                $sh = Shipment::find($shipmentId);
+                if ($sh) {
+                    $eventCode = $noteType === 'CREDIT_NOTE' ? 'CREDIT_NOTE_ISSUED' : 'DEBIT_NOTE_ISSUED';
+                    $this->operationsService->recordMilestoneEvent(
+                        $sh,
+                        $eventCode,
+                        "{$noteType} #{$invoice->invoice_number} created (Total: {$invoice->total_amount})"
+                    );
+                }
+            }
+
+            return $invoice->load(['lines', 'partner', 'currency', 'shipment']);
+        });
+    }
 }
