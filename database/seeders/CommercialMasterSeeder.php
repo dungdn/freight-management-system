@@ -153,6 +153,8 @@ class CommercialMasterSeeder extends Seeder
             ['document_type' => 'DEBIT_NOTE', 'prefix' => 'DN26-', 'padding' => 5],
             ['document_type' => 'CREDIT_NOTE', 'prefix' => 'CN26-', 'padding' => 5],
             ['document_type' => 'VENDOR_BILL', 'prefix' => 'BILL26-', 'padding' => 5],
+            ['document_type' => 'RECEIPT', 'prefix' => 'RC26-', 'padding' => 5],
+            ['document_type' => 'PAYMENT', 'prefix' => 'PAY26-', 'padding' => 5],
             ['document_type' => 'INVOICE', 'prefix' => 'INV26-', 'padding' => 6],
             ['document_type' => 'DO', 'prefix' => 'DO26-', 'padding' => 5],
             ['document_type' => 'AN', 'prefix' => 'AN26-', 'padding' => 5],

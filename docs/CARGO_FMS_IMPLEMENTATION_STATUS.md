@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 29 November 2026  
-> **Status:** Stage 1 through Stage 9 (Part 2 — Carrier & Vendor Payables Matching) Completed & Verified (78 Feature Tests / 499 Assertions passing)  
+> **Status:** Stage 1 through Stage 9 (Full Financial Accounting, Payables Matching, Receipts & Bank Payments) Completed & Verified (83 Feature Tests / 528 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -25,6 +25,7 @@
 | **Customer Invoicing** | `/billing/invoices`<br>`/accounting/invoices` | `InvoiceManager` | Compile unbilled charges, payment receipt recording, **Printable Vietnamese VAT Tax Invoice** | **Completed** |
 | **Debit & Credit Notes** | `/billing/debit-notes`<br>`/billing/credit-notes` | `AgentNoteManager` | Overseas agent billing, 50% profit splits, multi-currency notes, **Printable International Debit/Credit Note** | **Completed** |
 | **Carrier & Vendor Payables** | `/accounting/payables` | `CarrierPayableManager` | 3-way job cost matching, direct vendor bills, disbursement approval, payment settlements, **Printable Payment Request & Cost Matching Voucher** | **Completed** |
+| **Receipts & Bank Payments** | `/accounting/payments` | `PaymentReceiptManager` | Cash & bank receipts, vendor disbursements, UNC vouchers, invoice allocations, FX gain/loss, **Printable Cash/Bank Payment Voucher & UNC** | **Completed** |
 
 ---
 
@@ -78,6 +79,7 @@
 - `generateVendorBill()`: 3-way matching engine linking payable cost charges to formal Vendor Bill (`BILL26-xxxxx`).
 - `createDirectVendorBill()`: Manual vendor bill entry for terminal, demurrage, CFS, and drayage costs.
 - `approveVendorDisbursement()`: Formal approval workflow for AP disbursement queue.
+- `createPaymentVoucher()`: Cash and bank receipts/disbursements (`RC26-xxxxx`, `PAY26-xxxxx`), multi-invoice allocations, and FX exchange gain/loss calculation.
 - `recordPayment()`: Records customer/agent receipts and settles notes and invoices.
 
 ---
@@ -132,15 +134,16 @@
 46. `2026_11_29_000006_add_operational_fields_to_bookings_table.php`
 47. `2026_11_29_000007_create_transport_orders_table.php`
 48. `2026_11_29_000008_add_air_freight_fields_to_shipments_and_cargo_items.php`
+49. `2026_11_29_130933_create_payments_and_receipts_tables.php`
 
 ---
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 18 files
-- **Total Tests Passing:** 78 tests
-- **Total Assertions Passing:** 499 assertions
-- **Test Execution Time:** ~4.89s
+- **Total Test Suites:** 19 files
+- **Total Tests Passing:** 83 tests
+- **Total Assertions Passing:** 528 assertions
+- **Test Execution Time:** ~5.64s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -159,14 +162,15 @@
   15. `Tests\Feature\InvoiceManagerTest` (3 tests)
   16. `Tests\Feature\AgentNoteManagerTest` (6 tests)
   17. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
-  18. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  19. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  18. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
+  19. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  20. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 9 (Part 3) — Receipts & Bank Payments:**
-   - `/accounting/payments`: Bank settlements, multi-currency collections, exchange gain/loss tracking.
-2. **Stage 10 — Port & Terminal Operations:**
-   - Inbound container demurrage & detention, empty return tracking, CFS warehouse stripping.
+1. **Stage 10 — Container Demurrage, Detention & Port Operations:**
+   - Free time expiry calculation, container tracking, empty return receipt, and port/terminal clearance.
+2. **Stage 11 — Advanced Profitability & Month-End Closing:**
+   - Accrual vs actual variance, job closing locks, and financial ledger export.

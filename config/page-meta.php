@@ -121,6 +121,10 @@ return [
         'title' => 'Carrier & Vendor Payables Matching (AP) | Cargo FMS',
         'description' => 'Carrier and vendor bill 3-way matching, cost reconciliation, disbursement approval, and vendor payment vouchers.',
     ],
+    '/accounting/payments' => [
+        'title' => 'Receipts & Bank Payments (Thu Chi Quỹ & Ngân Hàng) | Cargo FMS',
+        'description' => 'Cash and bank receipts, vendor disbursements, UNC vouchers, multi-currency exchange gain/loss, and open invoice allocations.',
+    ],
     '/docs/arrival-notices' => [
         'title' => 'Arrival Notices (A/N - Giấy Báo Hàng Đến) | Cargo FMS',
         'description' => 'Dispatch automated Arrival Notices with vessel schedule, cargo particulars, and import charge breakdowns.',

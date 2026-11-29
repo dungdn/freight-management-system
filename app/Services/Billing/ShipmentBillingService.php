@@ -6,6 +6,8 @@ use App\Models\BusinessPartner;
 use App\Models\ChargeCode;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
+use App\Models\Payment;
+use App\Models\PaymentAllocation;
 use App\Models\Shipment;
 use App\Models\ShipmentCharge;
 use App\Services\Operations\FreightOperationsService;
@@ -713,5 +715,119 @@ class ShipmentBillingService
         ]);
 
         return $bill;
+    }
+
+    /**
+     * Create a formal payment voucher (Thu / Chi) and allocate against invoices.
+     */
+    public function createPaymentVoucher(array $data, array $allocations = []): Payment
+    {
+        $companyId = $data['company_id'] ?? TenantContext::getCompanyId();
+        $branchId = $data['branch_id'] ?? TenantContext::getBranchId();
+
+        if (!$companyId || !$branchId) {
+            throw new InvalidArgumentException('Company and Branch context required.');
+        }
+
+        $paymentType = strtoupper($data['payment_type'] ?? 'RECEIPT');
+        if (!in_array($paymentType, ['RECEIPT', 'PAYMENT'])) {
+            $paymentType = 'RECEIPT';
+        }
+
+        $partnerId = $data['business_partner_id'];
+        $currencyId = $data['currency_id'] ?? 1;
+        $exchangeRate = (float) ($data['exchange_rate'] ?? 1.0);
+        $totalAmount = (float) ($data['amount'] ?? 0);
+        $totalAmountLocal = $totalAmount * $exchangeRate;
+
+        return DB::transaction(function () use (
+            $companyId,
+            $branchId,
+            $paymentType,
+            $partnerId,
+            $currencyId,
+            $exchangeRate,
+            $totalAmount,
+            $totalAmountLocal,
+            $data,
+            $allocations
+        ) {
+            $seqType = $paymentType === 'RECEIPT' ? 'RECEIPT' : 'PAYMENT';
+            $voucherNumber = !empty($data['voucher_number'])
+                ? trim($data['voucher_number'])
+                : $this->sequenceService->generate($seqType, $branchId, $companyId);
+
+            $payment = Payment::create([
+                'company_id' => $companyId,
+                'branch_id' => $branchId,
+                'voucher_number' => $voucherNumber,
+                'payment_type' => $paymentType,
+                'payment_method' => $data['payment_method'] ?? 'BANK_TRANSFER',
+                'business_partner_id' => $partnerId,
+                'currency_id' => $currencyId,
+                'exchange_rate' => $exchangeRate,
+                'amount' => $totalAmount,
+                'amount_local' => $totalAmountLocal,
+                'unallocated_amount' => $totalAmount,
+                'payment_date' => $data['payment_date'] ?? now()->toDateString(),
+                'bank_account_name' => $data['bank_account_name'] ?? null,
+                'bank_account_number' => $data['bank_account_number'] ?? null,
+                'bank_name' => $data['bank_name'] ?? null,
+                'reference_number' => $data['reference_number'] ?? null,
+                'status' => 'POSTED',
+                'notes' => $data['notes'] ?? null,
+                'created_by' => auth()->id(),
+            ]);
+
+            $allocatedTotal = 0;
+
+            foreach ($allocations as $alloc) {
+                $invoiceId = $alloc['invoice_id'];
+                $allocatedAmt = (float) ($alloc['allocated_amount'] ?? 0);
+
+                if ($allocatedAmt <= 0) {
+                    continue;
+                }
+
+                $invoice = Invoice::findOrFail($invoiceId);
+                $invRate = (float) ($invoice->exchange_rate ?: 1.0);
+                $allocLocal = $allocatedAmt * $exchangeRate;
+
+                // FX difference (gain/loss): difference between booked exchange rate vs actual payment exchange rate
+                $gainLoss = ($allocatedAmt * $exchangeRate) - ($allocatedAmt * $invRate);
+
+                PaymentAllocation::create([
+                    'payment_id' => $payment->id,
+                    'invoice_id' => $invoice->id,
+                    'allocated_amount' => $allocatedAmt,
+                    'allocated_amount_local' => $allocLocal,
+                    'exchange_rate' => $exchangeRate,
+                    'exchange_gain_loss' => $gainLoss,
+                    'notes' => $alloc['notes'] ?? "Applied from {$voucherNumber}",
+                ]);
+
+                // Update invoice paid_amount and status
+                $newPaid = (float) $invoice->paid_amount + $allocatedAmt;
+                $invTotal = (float) $invoice->total_amount;
+                $newPaymentStatus = $newPaid >= $invTotal ? 'PAID' : 'PARTIALLY_PAID';
+                $newStatus = $newPaid >= $invTotal ? 'PAID' : $invoice->status;
+
+                $invoice->update([
+                    'paid_amount' => $newPaid,
+                    'payment_status' => $newPaymentStatus,
+                    'status' => $newStatus,
+                    'remarks' => trim(($invoice->remarks ?? '') . "\nVoucher {$voucherNumber}: {$allocatedAmt} (Ref: " . ($payment->reference_number ?? 'N/A') . ")"),
+                ]);
+
+                $allocatedTotal += $allocatedAmt;
+            }
+
+            $unallocated = max(0, $totalAmount - $allocatedTotal);
+            $payment->update([
+                'unallocated_amount' => $unallocated,
+            ]);
+
+            return $payment->load(['partner', 'currency', 'allocations.invoice']);
+        });
     }
 }

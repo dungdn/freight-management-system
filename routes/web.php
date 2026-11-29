@@ -69,7 +69,7 @@ Route::prefix('billing')->name('billing.')->group(function () use ($fmsModule) {
 Route::prefix('accounting')->name('accounting.')->group(function () use ($fmsModule) {
     Route::get('/invoices', fn () => view('pages.billing.invoices.index', ['title' => 'Customer Invoices (AR)']))->name('invoices');
     Route::get('/payables', fn () => view('pages.accounting.payables.index', ['title' => 'Carrier & Vendor Payables Matching (AP)']))->name('payables');
-    Route::get('/payments', $fmsModule('Receipts & Payments', 'Bank settlements, customer collections, and multi-currency exchange gain/loss.', ['currencies', 'exchange_rates', 'payment_terms']))->name('payments');
+    Route::get('/payments', fn () => view('pages.accounting.payments.index', ['title' => 'Receipts & Bank Payments (Thu Chi Quỹ & Ngân Hàng)']))->name('payments');
 });
 
 // 3. Master Data & System

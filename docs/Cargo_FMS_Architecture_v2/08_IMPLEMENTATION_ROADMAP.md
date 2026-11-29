@@ -64,11 +64,11 @@
 - [x] Airport handling, security screening (SPX), and terminal dispatch at SGN/HAN/ICN/LAX terminals
 - [x] Printable IATA Air Cargo Manifest & Flight Dispatch Slip (Bản Kê Hàng Không & Phiếu Xuất Kho Sân Bay)
 
-## Stage 9 — Full Financial Accounting & Overseas Agent Ledgers [IN PROGRESS]
+## Stage 9 — Full Financial Accounting & Overseas Agent Ledgers [COMPLETED & VERIFIED]
 - [x] Debit Notes (`/billing/debit-notes`) & Credit Notes (`/billing/credit-notes`) for overseas agent billing and 50% profit splits
 - [x] Printable International Debit/Credit Note with Beneficiary Banking Remittance details (SWIFT, Intermediary bank)
 - [x] Carrier & Vendor Payables matching (`/accounting/payables`) with 3-way matching against shipment charges, direct carrier bills, disbursement approval, and printable Payment Request & Cost Matching Voucher (Phiếu Đề Nghị Thanh Toán & Đối Chiếu Công Nợ)
-- [ ] Bank settlements & exchange gain/loss (`/accounting/payments`)
+- [x] Receipts & Bank Payments (`/accounting/payments`) with multi-currency cash/bank receipt vouchers, vendor disbursement UNCs, invoice allocations, and FX exchange gain/loss tracking
 
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
