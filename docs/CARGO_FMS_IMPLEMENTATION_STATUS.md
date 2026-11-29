@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 29 November 2026  
-> **Status:** Stage 1 through Stage 9 (Full Financial Accounting, Payables Matching, Receipts & Bank Payments) Completed & Verified (83 Feature Tests / 528 Assertions passing)  
+> **Status:** Stage 1 through Stage 10 (Container Demurrage, Detention & Port Operations) Completed & Verified (88 Feature Tests / 561 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -17,6 +17,7 @@
 | **Shipment Workbench** | `/operations/shipments` | `ShipmentManager` | Operations drawer, legs, cargo allocations, quick step milestone triggers | **Completed** |
 | **Carrier Bookings** | `/operations/bookings` | `BookingManager` | Shipping line booking requests, CRO confirmation, SI/CY cutoffs, **Printable Shipping Order / CRO** | **Completed** |
 | **Air Freight Operations** | `/operations/air-freight` | `AirFreightManager` | Air consignments, IATA volumetric/chargeable weight live calculator, flight dispatch, **Printable IATA Air Cargo Manifest & Flight Slip** | **Completed** |
+| **Ocean Import & DEM/DET** | `/operations/ocean-import` | `ContainerOperationsManager` | Container tracking, discharge ATA, Gate-out, DEM/DET overdue penalty calculations, empty return depot, **Printable Equipment Interchange Receipt (EIR)** | **Completed** |
 | **House B/L (HBL / HAWB)** | `/docs/hbl` | `HblManager` | Multimodal House B/L issuance, immutable revisions, Telex release, **Printable BIMCO/FIATA B/L** | **Completed** |
 | **Master B/L (MBL / MAWB)** | `/docs/mbl` | `MblManager` | Carrier Master B/L tracking, SI confirmation, **Printable Ocean Master B/L & Consolidation Manifest** | **Completed** |
 | **Arrival Notices (A/N)** | `/docs/arrival-notices` | `ArrivalNoticeManager`| Inbound arrival notice, ETA, local charges notice, 1-click convert to D/O, **Printable A/N Layout** | **Completed** |
@@ -61,6 +62,12 @@
 - `completeProofOfDelivery()`: Completes Proof of Delivery (POD), generates e-POD reference, logs milestone `POD_RECEIVED`.
 - `createAirShipment()`: Generates air shipments with IATA dimensional and volumetric calculations (`(L x W x H / 6000) * count`), sets chargeable weight, and advances air milestones (`AIR_BOOKING_PLACED`, `CARGO_SCREENED`, `TENDERED_TO_AIRLINE`, `FLIGHT_DEPARTED`, `FLIGHT_ARRIVED`, `CARGO_RETRIEVED`).
 - `recordMilestoneEvent()`: Advances shipment operational status (`BOOKING_CONFIRMED`, `CARGO_RECEIVED`, `CUSTOMS_CLEARED`, `ON_BOARD`, `IN_TRANSIT`, `DELIVERED`, `POD_RECEIVED`).
+
+### `App\Services\Operations\ContainerTrackingService`
+- `initializeFromShipment()`: Auto-extracts containers from shipment cargo items, sets up DEM/DET free time policies, and computes initial last free day.
+- `recordGateOut()`: Records container pickup from port terminal and starts detention timer.
+- `recordUnstuffing()`: Records container unstuffing at factory/warehouse.
+- `recordEmptyReturn()`: Finalizes return to designated depot, generates Equipment Interchange Receipt (EIR), assesses damage/cleaning fees, and logs `CONTAINER_RETURNED`.
 
 ### `App\Services\Documentation\DocumentIssuanceService`
 - **House B/L:** `createHblDraft()`, `approveDocument()`, `issueDocument()`, `releaseTelex()`, `surrenderOriginals()`.
@@ -135,15 +142,16 @@
 47. `2026_11_29_000007_create_transport_orders_table.php`
 48. `2026_11_29_000008_add_air_freight_fields_to_shipments_and_cargo_items.php`
 49. `2026_11_29_130933_create_payments_and_receipts_tables.php`
+50. `2026_11_29_131919_create_container_trackings_table.php`
 
 ---
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 19 files
-- **Total Tests Passing:** 83 tests
-- **Total Assertions Passing:** 528 assertions
-- **Test Execution Time:** ~5.64s
+- **Total Test Suites:** 20 files
+- **Total Tests Passing:** 88 tests
+- **Total Assertions Passing:** 561 assertions
+- **Test Execution Time:** ~5.62s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -152,25 +160,26 @@
   5. `Tests\Feature\FreightOperationsTest` (6 tests)
   6. `Tests\Feature\BookingManagerTest` (3 tests)
   7. `Tests\Feature\AirFreightManagerTest` (5 tests)
-  8. `Tests\Feature\TransportOrderTest` (3 tests)
-  9. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  10. `Tests\Feature\HblManagerTest` (3 tests)
-  11. `Tests\Feature\MblManagerTest` (5 tests)
-  12. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  13. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  14. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  15. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  16. `Tests\Feature\AgentNoteManagerTest` (6 tests)
-  17. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
-  18. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
-  19. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  20. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  8. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
+  9. `Tests\Feature\TransportOrderTest` (3 tests)
+  10. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  11. `Tests\Feature\HblManagerTest` (3 tests)
+  12. `Tests\Feature\MblManagerTest` (5 tests)
+  13. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  14. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  15. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  16. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  17. `Tests\Feature\AgentNoteManagerTest` (6 tests)
+  18. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
+  19. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
+  20. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  21. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 10 — Container Demurrage, Detention & Port Operations:**
-   - Free time expiry calculation, container tracking, empty return receipt, and port/terminal clearance.
-2. **Stage 11 — Advanced Profitability & Month-End Closing:**
-   - Accrual vs actual variance, job closing locks, and financial ledger export.
+1. **Stage 11 — Job Closing & Advanced Financial Reconciliation:**
+   - Operational closing vs Financial closing, revenue/cost variance audit, missing cost disclosure, and ledger locking.
+2. **Stage 12 — Global Search, Reports & Export System:**
+   - Container trace API, customer statements, customs declaration linking, and Excel/PDF reporting.

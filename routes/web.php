@@ -39,7 +39,7 @@ Route::prefix('operations')->name('operations.')->group(function () use ($fmsMod
     Route::get('/shipments', fn () => view('pages.operations.shipments.index', ['title' => 'Freight Shipments (Jobs)']))->name('shipments');
     Route::get('/bookings', fn () => view('pages.operations.bookings.index', ['title' => 'Carrier Bookings (Đặt Chỗ Hãng Tàu)']))->name('bookings');
     Route::get('/ocean-export', $fmsModule('Ocean Export FCL', 'Full Container Load export management, container stuffing, and shipping instructions.', ['ports', 'container_types', 'service_types']))->name('ocean-export');
-    Route::get('/ocean-import', $fmsModule('Ocean Import FCL', 'Inbound Ocean shipments, vessel tracking, container demurrage/detention, and release.', ['ports', 'container_types', 'locations']))->name('ocean-import');
+    Route::get('/ocean-import', fn () => view('pages.operations.ocean-import.index', ['title' => 'Ocean Import FCL & Container DEM/DET']))->name('ocean-import');
     Route::get('/air-freight', fn () => view('pages.operations.air-freight.index', ['title' => 'Air Freight Operations (Vận Tải Hàng Không)']))->name('air-freight');
 });
 

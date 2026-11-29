@@ -70,6 +70,13 @@
 - [x] Carrier & Vendor Payables matching (`/accounting/payables`) with 3-way matching against shipment charges, direct carrier bills, disbursement approval, and printable Payment Request & Cost Matching Voucher (Phiếu Đề Nghị Thanh Toán & Đối Chiếu Công Nợ)
 - [x] Receipts & Bank Payments (`/accounting/payments`) with multi-currency cash/bank receipt vouchers, vendor disbursement UNCs, invoice allocations, and FX exchange gain/loss tracking
 
+## Stage 10 — Container Demurrage, Detention & Port Operations [COMPLETED & VERIFIED]
+- [x] Inbound container lifecycle tracking (`/operations/ocean-import`): Discharged, Gate-out, Unstuffed, Empty Returned
+- [x] Demurrage (DEM - port storage) & Detention (DET - equipment retention) automated calculations with daily penalties
+- [x] Equipment Interchange Receipt (EIR) inspection, container damage & cleaning fee assessment
+- [x] Official printable Equipment Interchange Receipt & Empty Return Inspection Voucher (Biên Bản Bàn Giao & Giám Định Vỏ EIR)
+- [x] Container domain service (`ContainerTrackingService`) & milestone logging (`CONTAINER_DISCHARGED`, `CONTAINER_GATE_OUT`, `CONTAINER_RETURNED`)
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking
