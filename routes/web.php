@@ -48,7 +48,7 @@ Route::prefix('docs')->name('docs.')->group(function () use ($fmsModule) {
     Route::get('/hbl', fn () => view('pages.docs.hbl.index', ['title' => 'House Bill of Lading (HBL / HAWB)']))->name('hbl');
     Route::get('/mbl', $fmsModule('Master Bill of Lading (MBL / MAWB)', 'Manage carrier Master Bills of Lading, shipping line consignments, and freight manifest.', ['business_partners', 'ports', 'airports']))->name('mbl');
     Route::get('/arrival-notices', $fmsModule('Arrival Notices', 'Dispatch automated Arrival Notices to notify consignees of incoming freight.', ['business_partners', 'ports', 'numbering_sequences']))->name('arrival-notices');
-    Route::get('/delivery-orders', $fmsModule('Delivery Orders (D/O)', 'Issue electronic and paper D/O for container and cargo release at sea/air terminals.', ['business_partners', 'ports', 'container_types']))->name('delivery-orders');
+    Route::get('/delivery-orders', fn () => view('pages.docs.delivery-orders.index', ['title' => 'Delivery Orders (D/O - Lệnh Giao Hàng)']))->name('delivery-orders');
 });
 
 // Logistics & Haulage

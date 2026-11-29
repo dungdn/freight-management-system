@@ -1,90 +1,135 @@
 @php
-$recentShipments = [
-    [
-        'job_no' => 'SH26-000108',
-        'customer' => 'Samsung Electronics VN',
-        'mode' => 'Ocean Export FCL',
-        'mode_badge' => 'brand',
-        'details' => '4x40HC · High-tech Equipment',
-        'origin' => 'Cat Lai, VNSGN',
-        'dest' => 'Los Angeles, USLAX',
-        'carrier' => 'ONE Line',
-        'etd' => '28 Nov 2026',
-        'status' => 'In Transit',
-        'status_color' => 'blue',
-        'profit' => '18,500,000 ₫'
-    ],
-    [
-        'job_no' => 'SH26-000107',
-        'customer' => 'VinFast Auto LLC',
-        'mode' => 'Ocean Import FCL',
-        'mode_badge' => 'purple',
-        'details' => '12x40GP · Auto Components',
-        'origin' => 'Busan, KRPUS',
-        'dest' => 'Hai Phong, VNHPH',
-        'carrier' => 'Sinokor',
-        'etd' => '29 Nov 2026',
-        'status' => 'Customs Cleared',
-        'status_color' => 'green',
-        'profit' => '34,200,000 ₫'
-    ],
-    [
-        'job_no' => 'SH26-000106',
-        'customer' => 'LG Innotek Hai Phong',
-        'mode' => 'Air Freight',
-        'mode_badge' => 'orange',
-        'details' => '1,850 kg · Optical Sensors',
-        'origin' => 'Tan Son Nhat, VVTS',
-        'dest' => 'Incheon, RKSI',
-        'carrier' => 'Vietnam Airlines',
-        'etd' => '27 Nov 2026',
-        'status' => 'On Board',
-        'status_color' => 'blue',
-        'profit' => '12,800,000 ₫'
-    ],
-    [
-        'job_no' => 'SH26-000105',
-        'customer' => 'Foxconn Vietnam',
-        'mode' => 'Ocean Export LCL',
-        'mode_badge' => 'brand',
-        'details' => '18.5 CBM · PCB Boards',
-        'origin' => 'Hai Phong, VNHPH',
-        'dest' => 'Singapore, SGSIN',
-        'carrier' => 'Evergreen',
-        'etd' => '30 Nov 2026',
-        'status' => 'Booked',
-        'status_color' => 'amber',
-        'profit' => '8,600,000 ₫'
-    ],
-    [
-        'job_no' => 'SH26-000104',
-        'customer' => 'Intel Products VN',
-        'mode' => 'Air Freight',
-        'mode_badge' => 'orange',
-        'details' => '420 kg · Microprocessors',
-        'origin' => 'Tan Son Nhat, VVTS',
-        'dest' => 'Chicago O\'Hare, KORD',
-        'carrier' => 'Korean Air Cargo',
-        'etd' => '28 Nov 2026',
-        'status' => 'In Transit',
-        'status_color' => 'blue',
-        'profit' => '9,400,000 ₫'
-    ],
-    [
-        'job_no' => 'SH26-000103',
-        'customer' => 'Formosa Plastics',
-        'mode' => 'Inland Haulage',
-        'mode_badge' => 'gray',
-        'details' => '2x40DC · Raw Resin',
-        'origin' => 'Cat Lai, VNSGN',
-        'dest' => 'Dong Nai Industrial Zone',
-        'carrier' => 'Dang Dung Trucking',
-        'etd' => '26 Nov 2026',
-        'status' => 'Completed / POD',
-        'status_color' => 'green',
-        'profit' => '3,500,000 ₫'
-    ],
-];
+use App\Models\Shipment;
+
+$dbShipments = class_exists(Shipment::class)
+    ? Shipment::with(['customer', 'carrier', 'originLocation', 'destinationLocation', 'serviceType', 'receivableCharges', 'payableCharges'])
+        ->latest('id')
+        ->limit(6)
+        ->get()
+    : collect();
+
+if ($dbShipments->isNotEmpty()) {
+    $recentShipments = $dbShipments->map(function ($s) {
+        $mode = trim(($s->direction ?? '') . ' ' . ($s->transport_mode ?? ''));
+        $modeBadge = match(true) {
+            str_contains($mode, 'AIR') => 'orange',
+            str_contains($mode, 'IMPORT') => 'purple',
+            str_contains($mode, 'OCEAN') => 'brand',
+            default => 'gray',
+        };
+
+        $status = $s->operational_status ?? $s->status ?? 'DRAFT';
+        $statusColor = match($status) {
+            'IN_TRANSIT', 'ON_BOARD', 'DEPARTED' => 'blue',
+            'DELIVERED', 'CUSTOMS_CLEARED', 'COMPLETED' => 'green',
+            'BOOKED', 'CONFIRMED' => 'amber',
+            default => 'gray',
+        };
+
+        return [
+            'id' => $s->id,
+            'job_no' => $s->shipment_number,
+            'customer' => $s->customer?->partner_name ?? 'Unknown Customer',
+            'mode' => $mode ?: 'General Freight',
+            'mode_badge' => $modeBadge,
+            'details' => $s->serviceType?->service_name ?? ($s->vessel_name ? $s->vessel_name . ' ' . $s->voyage_no : 'General Cargo'),
+            'origin' => $s->originLocation ? ($s->originLocation->location_name . ', ' . $s->originLocation->location_code) : 'Origin TBD',
+            'dest' => $s->destinationLocation ? ($s->destinationLocation->location_name . ', ' . $s->destinationLocation->location_code) : 'Dest TBD',
+            'carrier' => $s->carrier?->partner_name ?? ($s->vessel_name ?: 'Carrier Unassigned'),
+            'etd' => $s->etd ? $s->etd->format('d M Y') : 'TBD',
+            'status' => str_replace('_', ' ', $status),
+            'status_color' => $statusColor,
+            'profit' => number_format($s->grossProfitLocal()) . ' ₫',
+        ];
+    })->toArray();
+} else {
+    $recentShipments = [
+        [
+            'job_no' => 'SH26-000108',
+            'customer' => 'Samsung Electronics VN',
+            'mode' => 'Ocean Export FCL',
+            'mode_badge' => 'brand',
+            'details' => '4x40HC · High-tech Equipment',
+            'origin' => 'Cat Lai, VNSGN',
+            'dest' => 'Los Angeles, USLAX',
+            'carrier' => 'ONE Line',
+            'etd' => '28 Nov 2026',
+            'status' => 'In Transit',
+            'status_color' => 'blue',
+            'profit' => '18,500,000 ₫'
+        ],
+        [
+            'job_no' => 'SH26-000107',
+            'customer' => 'VinFast Auto LLC',
+            'mode' => 'Ocean Import FCL',
+            'mode_badge' => 'purple',
+            'details' => '12x40GP · Auto Components',
+            'origin' => 'Busan, KRPUS',
+            'dest' => 'Hai Phong, VNHPH',
+            'carrier' => 'Sinokor',
+            'etd' => '29 Nov 2026',
+            'status' => 'Customs Cleared',
+            'status_color' => 'green',
+            'profit' => '34,200,000 ₫'
+        ],
+        [
+            'job_no' => 'SH26-000106',
+            'customer' => 'LG Innotek Hai Phong',
+            'mode' => 'Air Freight',
+            'mode_badge' => 'orange',
+            'details' => '1,850 kg · Optical Sensors',
+            'origin' => 'Tan Son Nhat, VVTS',
+            'dest' => 'Incheon, RKSI',
+            'carrier' => 'Vietnam Airlines',
+            'etd' => '27 Nov 2026',
+            'status' => 'On Board',
+            'status_color' => 'blue',
+            'profit' => '12,800,000 ₫'
+        ],
+        [
+            'job_no' => 'SH26-000105',
+            'customer' => 'Foxconn Vietnam',
+            'mode' => 'Ocean Export LCL',
+            'mode_badge' => 'brand',
+            'details' => '18.5 CBM · PCB Boards',
+            'origin' => 'Hai Phong, VNHPH',
+            'dest' => 'Singapore, SGSIN',
+            'carrier' => 'Evergreen',
+            'etd' => '30 Nov 2026',
+            'status' => 'Booked',
+            'status_color' => 'amber',
+            'profit' => '8,600,000 ₫'
+        ],
+        [
+            'job_no' => 'SH26-000104',
+            'customer' => 'Intel Products VN',
+            'mode' => 'Air Freight',
+            'mode_badge' => 'orange',
+            'details' => '420 kg · Microprocessors',
+            'origin' => 'Tan Son Nhat, VVTS',
+            'dest' => 'Chicago O\'Hare, KORD',
+            'carrier' => 'Korean Air Cargo',
+            'etd' => '28 Nov 2026',
+            'status' => 'In Transit',
+            'status_color' => 'blue',
+            'profit' => '9,400,000 ₫'
+        ],
+        [
+            'job_no' => 'SH26-000103',
+            'customer' => 'Formosa Plastics',
+            'mode' => 'Inland Haulage',
+            'mode_badge' => 'gray',
+            'details' => '2x40DC · Raw Resin',
+            'origin' => 'Cat Lai, VNSGN',
+            'dest' => 'Dong Nai Industrial Zone',
+            'carrier' => 'Dang Dung Trucking',
+            'etd' => '26 Nov 2026',
+            'status' => 'Completed / POD',
+            'status_color' => 'green',
+            'profit' => '3,500,000 ₫'
+        ],
+    ];
+}
 @endphp
 
 <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pt-5 pb-4 sm:px-6 dark:border-gray-800 dark:bg-white/3">

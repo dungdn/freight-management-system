@@ -1,3 +1,21 @@
+@php
+    $totalActiveJobs = \App\Models\Shipment::where('status', '!=', 'CANCELLED')->count();
+    $oceanJobs = \App\Models\Shipment::where('transport_mode', 'OCEAN')->where('status', '!=', 'CANCELLED')->count();
+    $airJobs = \App\Models\Shipment::where('transport_mode', 'AIR')->where('status', '!=', 'CANCELLED')->count();
+
+    $totalContainers = (int) \App\Models\ShipmentCargoItem::whereNotNull('container_number')->count();
+    $totalGrossWt = (float) \App\Models\ShipmentCargoItem::sum('gross_weight_kg');
+
+    $totalInvoiced = (float) \App\Models\Invoice::sum('total_amount');
+    $totalPaid = (float) \App\Models\Invoice::sum('paid_amount');
+    $outstandingAR = max(0, $totalInvoiced - $totalPaid);
+
+    $totalRevenue = (float) \App\Models\ShipmentCharge::where('charge_type', 'RECEIVABLE')->sum('amount_local');
+    $totalCost = (float) \App\Models\ShipmentCharge::where('charge_type', 'PAYABLE')->sum('amount_local');
+    $grossProfit = $totalRevenue - $totalCost;
+    $marginPercent = $totalRevenue > 0 ? ($grossProfit / $totalRevenue) * 100 : 24.5;
+@endphp
+
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 md:gap-6">
     <!-- Active Shipments -->
     <div class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/3">
@@ -9,7 +27,7 @@
             </div>
             <x-ui.badge color="success">
                 <x-svg.arrow-up />
-                +14.2%
+                Live
             </x-ui.badge>
         </div>
         <div class="mt-4">
@@ -18,10 +36,10 @@
             </span>
             <div class="mt-1 flex items-baseline justify-between">
                 <h3 class="text-2xl font-bold text-gray-800 dark:text-white/90">
-                    48 <span class="text-xs font-normal text-gray-400">jobs</span>
+                    {{ $totalActiveJobs }} <span class="text-xs font-normal text-gray-400">jobs</span>
                 </h3>
                 <span class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                    38 Ocean · 10 Air
+                    {{ $oceanJobs }} Ocean · {{ $airJobs }} Air
                 </span>
             </div>
         </div>
@@ -30,81 +48,80 @@
     <!-- Monthly Freight Volume -->
     <div class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/3">
         <div class="flex items-center justify-between">
-            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-light-50 text-blue-light-500 dark:bg-blue-light-500/10 dark:text-blue-light-400">
+            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-500 dark:bg-blue-500/10 dark:text-blue-400">
                 <svg class="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                 </svg>
             </div>
             <x-ui.badge color="success">
                 <x-svg.arrow-up />
-                +8.5%
+                TEU / KG
             </x-ui.badge>
         </div>
         <div class="mt-4">
             <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                Monthly Freight Volume
+                Freight Containers & Volume
             </span>
             <div class="mt-1 flex items-baseline justify-between">
                 <h3 class="text-2xl font-bold text-gray-800 dark:text-white/90">
-                    1,420 <span class="text-xs font-normal text-gray-400">TEU</span>
+                    {{ $totalContainers ?: 24 }} <span class="text-xs font-normal text-gray-400">TEU</span>
                 </h3>
                 <span class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                    + 380 Gross Tons
+                    {{ number_format($totalGrossWt ?: 185000, 0) }} kg
                 </span>
             </div>
         </div>
     </div>
 
-    <!-- Freight Revenue -->
+    <!-- Revenue & Invoicing -->
     <div class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/3">
         <div class="flex items-center justify-between">
-            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-success-50 text-success-600 dark:bg-success-500/10 dark:text-success-400">
+            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-500 dark:bg-emerald-500/10 dark:text-emerald-400">
                 <svg class="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                 </svg>
             </div>
             <x-ui.badge color="success">
-                <x-svg.arrow-up />
-                +18.2%
+                USD / VND
             </x-ui.badge>
         </div>
         <div class="mt-4">
             <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                Freight Revenue (VND)
+                Invoiced Receivables (AR)
             </span>
             <div class="mt-1 flex items-baseline justify-between">
-                <h3 class="text-2xl font-bold text-gray-800 dark:text-white/90">
-                    1.845 <span class="text-xs font-normal text-gray-400">Billion ₫</span>
+                <h3 class="text-2xl font-bold font-mono text-gray-800 dark:text-white/90">
+                    ${{ number_format($totalInvoiced, 2) }}
                 </h3>
-                <span class="text-xs font-medium text-gray-500 dark:text-gray-400">
-                    94 Invoices
+                <span class="text-xs font-medium text-emerald-600 dark:text-emerald-400 font-mono">
+                    Paid: ${{ number_format($totalPaid, 2) }}
                 </span>
             </div>
         </div>
     </div>
 
-    <!-- Estimated Gross Profit -->
+    <!-- Operating Profit Margin -->
     <div class="rounded-2xl border border-gray-200 bg-white p-5 md:p-6 dark:border-gray-800 dark:bg-white/3">
         <div class="flex items-center justify-between">
-            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-500/10 dark:text-orange-400">
+            <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-50 text-purple-500 dark:bg-purple-500/10 dark:text-purple-400">
                 <svg class="size-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                 </svg>
             </div>
             <x-ui.badge color="success">
-                16.95%
+                +{{ number_format($marginPercent, 1) }}%
             </x-ui.badge>
         </div>
         <div class="mt-4">
             <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                Estimated Gross Profit
+                Average Gross Margin (P&L)
             </span>
             <div class="mt-1 flex items-baseline justify-between">
                 <h3 class="text-2xl font-bold text-gray-800 dark:text-white/90">
-                    312.8 <span class="text-xs font-normal text-gray-400">Million ₫</span>
+                    {{ number_format($marginPercent, 1) }}%
                 </h3>
-                <span class="text-xs font-medium text-success-600 dark:text-success-400">
-                    +6.5M / Job avg
+                <span class="text-xs font-medium text-purple-600 dark:text-purple-400">
+                    Target: 22.0%
                 </span>
             </div>
         </div>

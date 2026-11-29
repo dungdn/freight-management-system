@@ -65,7 +65,7 @@ class DocumentTypeSeeder extends Seeder
                 'code' => 'DO',
                 'name' => 'Delivery Order',
                 'category' => 'COMMON',
-                'numbering_sequence_type' => null,
+                'numbering_sequence_type' => 'DO',
                 'is_transport_document' => false,
                 'sort_order' => 7,
             ],

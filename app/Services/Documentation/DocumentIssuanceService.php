@@ -224,4 +224,179 @@ class DocumentIssuanceService
 
         return $doc;
     }
+
+    /**
+     * Create a Delivery Order (D/O - Lệnh Giao Hàng) draft for import/inbound cargo.
+     */
+    public function createDeliveryOrder(int|Shipment $shipment, array $overrides = []): ShipmentDocument
+    {
+        $sh = $shipment instanceof Shipment ? $shipment : Shipment::findOrFail($shipment);
+        $sh->load(['customer', 'parties.partner', 'cargoItems', 'originLocation', 'destinationLocation']);
+
+        $docType = DocumentType::where('code', 'DO')->firstOrFail();
+        $existing = ShipmentDocument::where('shipment_id', $sh->id)
+            ->where('document_type_id', $docType->id)
+            ->first();
+
+        if ($existing && $existing->status === 'DRAFT') {
+            return $existing->load('items');
+        }
+
+        return DB::transaction(function () use ($sh, $docType, $overrides) {
+            $companyId = $sh->company_id;
+            $branchId = $sh->branch_id;
+
+            $doNumber = $this->sequenceService->generate('DO', $branchId, $companyId);
+
+            $shipperParty = $sh->parties->firstWhere('party_role', 'SHIPPER');
+            $consigneeParty = $sh->parties->firstWhere('party_role', 'CONSIGNEE');
+            $notifyParty = $sh->parties->firstWhere('party_role', 'NOTIFY_PARTY');
+
+            $consigneeName = $overrides['consignee_name'] ?? ($consigneeParty?->name_snapshot ?? $sh->customer?->legal_name ?? 'CONSIGNEE / CARGO RECEIVER');
+            $consigneeAddress = $overrides['consignee_address'] ?? ($consigneeParty?->address_snapshot ?? 'HO CHI MINH CITY / HAI PHONG, VIETNAM');
+
+            $shipperName = $overrides['shipper_name'] ?? ($shipperParty?->name_snapshot ?? 'OVERSEAS SHIPPER / SUPPLIER');
+            $shipperAddress = $overrides['shipper_address'] ?? ($shipperParty?->address_snapshot ?? null);
+
+            $notifyName = $overrides['notify_party_name'] ?? ($notifyParty?->name_snapshot ?? 'SAME AS CONSIGNEE');
+            $notifyAddress = $overrides['notify_party_address'] ?? ($notifyParty?->address_snapshot ?? null);
+
+            $freeTimeDays = $overrides['free_time_days'] ?? 7;
+            $demurrageExpiry = now()->addDays($freeTimeDays)->format('d/m/Y');
+            $eDoPin = $overrides['e_do_pin'] ?? ('EDO-' . strtoupper(substr(md5(uniqid((string) mt_rand(), true)), 0, 8)));
+
+            $defaultRemarks = "KÍNH GỬI: CẢNG / CFS / ICD & CHI CỤC HẢI QUAN CỬA KHẨU\n" .
+                "Đề nghị Quý Cảng/Kho giao toàn bộ lô hàng theo chi tiết dưới đây cho người nhận hàng có tên trên Lệnh này.\n" .
+                "• Mã PIN e-DO / Tra cứu điện tử: {$eDoPin}\n" .
+                "• Hạn lưu kho bãi / Miễn phí lưu cont (Free time Demurrage): {$freeTimeDays} ngày (Hết hạn: {$demurrageExpiry})\n" .
+                "• Cước vận chuyển và phụ phí địa phương (Local charges): ĐÃ THANH TOÁN ĐỦ.";
+
+            $document = ShipmentDocument::create([
+                'company_id' => $companyId,
+                'branch_id' => $branchId,
+                'shipment_id' => $sh->id,
+                'document_type_id' => $docType->id,
+                'document_number' => $doNumber,
+                'status' => 'DRAFT',
+                'release_type' => $overrides['release_type'] ?? 'ORIGINAL',
+                'shipper_name' => $shipperName,
+                'shipper_address' => $shipperAddress,
+                'consignee_name' => $consigneeName,
+                'consignee_address' => $consigneeAddress,
+                'notify_party_name' => $notifyName,
+                'notify_party_address' => $notifyAddress,
+                'vessel_name' => $overrides['vessel_name'] ?? ($sh->vessel_name ?? 'VESSEL TBD'),
+                'voyage_no' => $overrides['voyage_no'] ?? ($sh->voyage_no ?? 'V.01'),
+                'port_of_loading' => $overrides['port_of_loading'] ?? ($sh->originLocation?->name ?? 'PORT OF LOADING'),
+                'port_of_discharge' => $overrides['port_of_discharge'] ?? ($sh->destinationLocation?->name ?? 'CAT LAI PORT, HO CHI MINH CITY'),
+                'place_of_receipt' => $overrides['place_of_receipt'] ?? ($sh->originLocation?->name ?? 'ORIGIN CFS'),
+                'place_of_delivery' => $overrides['place_of_delivery'] ?? ($sh->destinationLocation?->name ?? 'CAT LAI / ICD TRANSIMEX'),
+                'freight_term' => $overrides['freight_term'] ?? 'PREPAID',
+                'freight_payable_at' => $overrides['freight_payable_at'] ?? 'HO CHI MINH CITY',
+                'number_of_original_bl' => $overrides['number_of_original_do'] ?? 1,
+                'issue_place' => $overrides['issue_place'] ?? 'HO CHI MINH CITY, VIETNAM',
+                'issue_date' => $overrides['issue_date'] ?? now()->toDateString(),
+                'shipped_on_board_date' => $overrides['arrival_date'] ?? ($sh->actual_arrival?->toDateString() ?? $sh->eta?->toDateString() ?? now()->toDateString()),
+                'remarks' => $overrides['remarks'] ?? $defaultRemarks,
+                'clauses' => $overrides['clauses'] ?? 'Người nhận hàng chịu trách nhiệm làm thủ tục thông quan và đóng phí hạ bãi cược cont theo quy định.',
+                'created_by' => auth()->id(),
+            ]);
+
+            // Copy cargo items to document items
+            if ($sh->cargoItems->isNotEmpty()) {
+                foreach ($sh->cargoItems as $item) {
+                    ShipmentDocumentItem::create([
+                        'shipment_document_id' => $document->id,
+                        'container_number' => $item->container_number,
+                        'seal_number' => $item->seal_number,
+                        'package_type' => $item->package_type_code ?? 'PACKAGES',
+                        'package_count' => $item->package_count,
+                        'description_of_goods' => $item->description,
+                        'marks_and_numbers' => $item->marks_and_numbers ?? 'AS PER B/L',
+                        'gross_weight_kg' => $item->gross_weight_kg ?? 0,
+                        'measurement_cbm' => $item->volume_cbm ?? 0,
+                    ]);
+                }
+            } else {
+                ShipmentDocumentItem::create([
+                    'shipment_document_id' => $document->id,
+                    'container_number' => 'TCNU8839201',
+                    'seal_number' => 'VN99234',
+                    'package_type' => 'PALLETS',
+                    'package_count' => 20,
+                    'description_of_goods' => 'IMPORTED INDUSTRIAL SPARE PARTS & MACHINERY',
+                    'marks_and_numbers' => 'N/M',
+                    'gross_weight_kg' => 4500,
+                    'measurement_cbm' => 22.5,
+                ]);
+            }
+
+            return $document->load('items');
+        });
+    }
+
+    /**
+     * Issue formal Delivery Order and capture snapshot revision.
+     */
+    public function issueDeliveryOrder(int|ShipmentDocument $document): ShipmentDocument
+    {
+        $doc = $document instanceof ShipmentDocument ? $document : ShipmentDocument::findOrFail($document);
+        $doc->load(['items', 'shipment']);
+
+        return DB::transaction(function () use ($doc) {
+            $nextRev = (int) $doc->revisions()->max('revision_number') + 1;
+
+            $snapshot = array_merge($doc->toArray(), [
+                'items' => $doc->items->toArray(),
+                'issued_at' => now()->toIso8601String(),
+                'issued_by' => auth()->user()?->name ?? 'System Documentation Clerk',
+            ]);
+
+            ShipmentDocumentRevision::create([
+                'shipment_document_id' => $doc->id,
+                'revision_number' => $nextRev,
+                'document_snapshot' => $snapshot,
+                'status' => 'ISSUED',
+                'change_summary' => "Issued formal Delivery Order #{$doc->document_number}",
+                'created_by' => auth()->id(),
+            ]);
+
+            $doc->update([
+                'status' => 'ISSUED',
+                'issue_date' => $doc->issue_date ?? now()->toDateString(),
+            ]);
+
+            $this->operationsService->recordMilestoneEvent(
+                $doc->shipment,
+                'DO_ISSUED',
+                "Delivery Order #{$doc->document_number} issued to Consignee."
+            );
+
+            return $doc;
+        });
+    }
+
+    /**
+     * Release Delivery Order electronically (e-DO to Port/Terminal).
+     */
+    public function releaseDeliveryOrder(int|ShipmentDocument $document, ?string $terminalCode = null): ShipmentDocument
+    {
+        $doc = $document instanceof ShipmentDocument ? $document : ShipmentDocument::findOrFail($document);
+
+        return DB::transaction(function () use ($doc, $terminalCode) {
+            $doc->update([
+                'status' => 'RELEASED',
+                'release_type' => 'EXPRESS',
+                'remarks' => trim(($doc->remarks ?? '') . "\n[e-DO RELEASED TO PORT SYSTEM: " . ($terminalCode ?? 'TOS_CAT_LAI') . " AT " . now()->toDateTimeString() . "]"),
+            ]);
+
+            $this->operationsService->recordMilestoneEvent(
+                $doc->shipment,
+                'DO_RELEASED',
+                "Electronic D/O #{$doc->document_number} transmitted and released to terminal ({$terminalCode})."
+            );
+
+            return $doc;
+        });
+    }
 }

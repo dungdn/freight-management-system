@@ -153,17 +153,19 @@ class CommercialMasterSeeder extends Seeder
             ['document_type' => 'DEBIT_NOTE', 'prefix' => 'DN26-', 'padding' => 5],
             ['document_type' => 'CREDIT_NOTE', 'prefix' => 'CN26-', 'padding' => 5],
             ['document_type' => 'INVOICE', 'prefix' => 'INV26-', 'padding' => 6],
+            ['document_type' => 'DO', 'prefix' => 'DO26-', 'padding' => 5],
         ];
 
         foreach ($docTypes as $dt) {
-            DB::table('numbering_sequences')->updateOrInsert(
-                [
-                    'company_id' => $companyId,
-                    'branch_scope_id' => 0, // 0 = company-wide scope
-                    'document_type' => $dt['document_type'],
-                    'period_key' => '2026',
-                ],
-                [
+            $existing = DB::table('numbering_sequences')->where([
+                'company_id' => $companyId,
+                'branch_scope_id' => 0,
+                'document_type' => $dt['document_type'],
+                'period_key' => '2026',
+            ])->first();
+
+            if (!$existing) {
+                DB::table('numbering_sequences')->insert([
                     'company_id' => $companyId,
                     'branch_scope_id' => 0,
                     'document_type' => $dt['document_type'],
@@ -174,8 +176,8 @@ class CommercialMasterSeeder extends Seeder
                     'reset_policy' => 'YEARLY',
                     'created_at' => now(),
                     'updated_at' => now(),
-                ]
-            );
+                ]);
+            }
         }
 
         // 6. Business Partners (Sample customer, carrier, agent, vendor)
