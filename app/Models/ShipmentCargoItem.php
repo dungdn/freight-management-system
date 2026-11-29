@@ -15,6 +15,11 @@ class ShipmentCargoItem extends Model
         'package_type_id',
         'package_type_code',
         'package_count',
+        'length_cm',
+        'width_cm',
+        'height_cm',
+        'volumetric_weight_kg',
+        'chargeable_weight_kg',
         'gross_weight_kg',
         'volume_cbm',
         'container_type_id',
@@ -26,6 +31,11 @@ class ShipmentCargoItem extends Model
 
     protected $casts = [
         'package_count' => 'decimal:4',
+        'length_cm' => 'decimal:2',
+        'width_cm' => 'decimal:2',
+        'height_cm' => 'decimal:2',
+        'volumetric_weight_kg' => 'decimal:4',
+        'chargeable_weight_kg' => 'decimal:4',
         'gross_weight_kg' => 'decimal:4',
         'volume_cbm' => 'decimal:4',
     ];

@@ -119,26 +119,32 @@ class FreightOperationsService
             $updates = [];
             switch (strtoupper($eventCode)) {
                 case 'BOOKING_CONFIRMED':
-                    $updates['operational_status'] = 'BOOKING_CONFIRMED';
+                case 'AIR_BOOKING_PLACED':
+                    $updates['operational_status'] = $eventCode;
                     $updates['status'] = 'ACTIVE';
                     break;
                 case 'CARGO_RECEIVED':
-                    $updates['operational_status'] = 'CARGO_RECEIVED';
+                case 'CARGO_SCREENED':
+                case 'TENDERED_TO_AIRLINE':
+                    $updates['operational_status'] = $eventCode;
                     $updates['status'] = 'ACTIVE';
                     break;
                 case 'CUSTOMS_CLEARED':
                     $updates['operational_status'] = 'CUSTOMS_CLEARED';
                     break;
                 case 'DEPARTED':
+                case 'FLIGHT_DEPARTED':
                     $updates['operational_status'] = 'IN_TRANSIT';
                     $updates['actual_departure'] = $time;
                     $updates['status'] = 'ACTIVE';
                     break;
                 case 'ARRIVED':
+                case 'FLIGHT_ARRIVED':
                     $updates['operational_status'] = 'ARRIVED';
                     $updates['actual_arrival'] = $time;
                     break;
                 case 'DELIVERED':
+                case 'CARGO_RETRIEVED':
                     $updates['operational_status'] = 'DELIVERED';
                     $updates['status'] = 'COMPLETED';
                     $updates['completed_at'] = $time;
@@ -465,6 +471,135 @@ class FreightOperationsService
             }
 
             return $to->load(['shipment', 'transporter']);
+        });
+    }
+
+    /**
+     * Create an Air Freight operational shipment with IATA volumetric & chargeable weight calculation.
+     */
+    public function createAirShipment(array $data, array $cargoItems = []): Shipment
+    {
+        $companyId = $data['company_id'] ?? TenantContext::getCompanyId();
+        $branchId = $data['branch_id'] ?? TenantContext::getBranchId();
+
+        if (!$companyId || !$branchId) {
+            throw new InvalidArgumentException('Company and Branch must be set in context to create an air shipment.');
+        }
+
+        return DB::transaction(function () use ($data, $cargoItems, $companyId, $branchId) {
+            $shipmentNumber = $this->sequenceService->generate('SHIPMENT', $branchId, $companyId);
+
+            $flightDate = !empty($data['flight_date']) ? \Carbon\Carbon::parse($data['flight_date']) : now()->addDays(2);
+
+            $shipment = Shipment::create([
+                'company_id' => $companyId,
+                'branch_id' => $branchId,
+                'shipment_number' => $shipmentNumber,
+                'customer_id' => $data['customer_id'] ?? null,
+                'carrier_partner_id' => $data['carrier_partner_id'] ?? null,
+                'direction' => $data['direction'] ?? 'OUTBOUND',
+                'transport_mode' => 'AIR',
+                'service_type_id' => $data['service_type_id'] ?? null,
+                'status' => 'ACTIVE',
+                'operational_status' => 'AIR_BOOKING_PLACED',
+                'origin_airport_id' => $data['origin_airport_id'] ?? null,
+                'destination_airport_id' => $data['destination_airport_id'] ?? null,
+                'flight_no' => $data['flight_no'] ?? 'VN416',
+                'flight_date' => $flightDate->toDateString(),
+                'awb_prefix' => $data['awb_prefix'] ?? '738',
+                'master_bl_no' => $data['master_bl_no'] ?? ($data['mawb_number'] ?? null),
+                'house_bl_no' => $data['house_bl_no'] ?? ($data['hawb_number'] ?? null),
+                'air_terminal' => $data['air_terminal'] ?? 'TCS (SGN)',
+                'cargo_security_status' => $data['cargo_security_status'] ?? 'SPX',
+                'awb_cutoff' => $data['awb_cutoff'] ?? $flightDate->copy()->subHours(6),
+                'etd' => $data['etd'] ?? $flightDate->copy()->setTime(10, 0),
+                'eta' => $data['eta'] ?? $flightDate->copy()->setTime(18, 30),
+                'opened_at' => now(),
+                'created_by' => auth()->id(),
+            ]);
+
+            $totalChargeableWeight = 0;
+
+            if (!empty($cargoItems)) {
+                foreach ($cargoItems as $item) {
+                    $pkgCount = (float) ($item['package_count'] ?? 1);
+                    $grossWeight = (float) ($item['gross_weight_kg'] ?? 0);
+                    $len = isset($item['length_cm']) ? (float) $item['length_cm'] : null;
+                    $wid = isset($item['width_cm']) ? (float) $item['width_cm'] : null;
+                    $hgt = isset($item['height_cm']) ? (float) $item['height_cm'] : null;
+
+                    if ($len && $wid && $hgt) {
+                        $volumetricWeight = (($len * $wid * $hgt) / 6000) * $pkgCount;
+                        $cbm = (($len * $wid * $hgt) / 1000000) * $pkgCount;
+                    } elseif (!empty($item['volume_cbm'])) {
+                        $cbm = (float) $item['volume_cbm'];
+                        $volumetricWeight = $cbm * 166.67;
+                    } else {
+                        $cbm = 0;
+                        $volumetricWeight = 0;
+                    }
+
+                    $rawCw = max($grossWeight, $volumetricWeight);
+                    // Standard IATA rounding: round up to nearest 0.5 kg
+                    $chargeableWeight = ceil($rawCw * 2) / 2;
+                    $totalChargeableWeight += $chargeableWeight;
+
+                    ShipmentCargoItem::create([
+                        'shipment_id' => $shipment->id,
+                        'package_type_id' => $item['package_type_id'] ?? null,
+                        'package_type_code' => $item['package_type_code'] ?? 'CARTONS',
+                        'package_count' => $pkgCount,
+                        'length_cm' => $len,
+                        'width_cm' => $wid,
+                        'height_cm' => $hgt,
+                        'volumetric_weight_kg' => round($volumetricWeight, 4),
+                        'chargeable_weight_kg' => round($chargeableWeight, 4),
+                        'gross_weight_kg' => round($grossWeight, 4),
+                        'volume_cbm' => round($cbm, 4),
+                        'description' => $item['description'] ?? 'AIR CARGO CONSIGNMENT',
+                        'marks_and_numbers' => $item['marks_and_numbers'] ?? 'N/M',
+                    ]);
+                }
+            } else {
+                // Default placeholder air cargo item
+                $pkgCount = 5;
+                $len = 60;
+                $wid = 50;
+                $hgt = 40;
+                $grossWeight = 85.0;
+                $volumetricWeight = (($len * $wid * $hgt) / 6000) * $pkgCount; // 100.0 kg
+                $cbm = (($len * $wid * $hgt) / 1000000) * $pkgCount; // 0.60 cbm
+                $chargeableWeight = max($grossWeight, $volumetricWeight); // 100.0 kg
+                $totalChargeableWeight = $chargeableWeight;
+
+                ShipmentCargoItem::create([
+                    'shipment_id' => $shipment->id,
+                    'package_type_code' => 'CARTONS',
+                    'package_count' => $pkgCount,
+                    'length_cm' => $len,
+                    'width_cm' => $wid,
+                    'height_cm' => $hgt,
+                    'volumetric_weight_kg' => $volumetricWeight,
+                    'chargeable_weight_kg' => $chargeableWeight,
+                    'gross_weight_kg' => $grossWeight,
+                    'volume_cbm' => $cbm,
+                    'description' => 'ELECTRONIC SPARE PARTS & SAMPLES',
+                    'marks_and_numbers' => 'N/M',
+                ]);
+            }
+
+            $shipment->update([
+                'chargeable_weight_kg' => $totalChargeableWeight,
+            ]);
+
+            $destName = $shipment->destinationAirport?->iata_code ?? 'DESTINATION';
+            $this->recordMilestoneEvent(
+                $shipment,
+                'AIR_BOOKING_PLACED',
+                "Air consignment booked on flight {$shipment->flight_no} to {$destName} (CW: {$totalChargeableWeight} kg)"
+            );
+
+            return $shipment->load(['cargoItems', 'originAirport', 'destinationAirport', 'carrier', 'customer']);
         });
     }
 }

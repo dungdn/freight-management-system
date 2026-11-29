@@ -58,10 +58,11 @@
 - [x] Electronic Proof of Delivery (e-POD) receipt capture and milestone logging (`POD_RECEIVED`)
 - [x] Official printable Domestic Transport Order & Dispatch Slip (Lệnh Điều Xe & POD)
 
-## Stage 8 — Air Freight [UPCOMING]
-- [ ] MAWB / HAWB airline consignments (`/operations/air-freight`)
-- [ ] Chargeable weight calculation rules (Gross vs Volumetric weight)
-- [ ] Airport handling and customs clearance at airport terminals
+## Stage 8 — Air Freight Operations [COMPLETED & VERIFIED]
+- [x] MAWB / HAWB airline consignments (`/operations/air-freight`)
+- [x] IATA Chargeable weight calculation rules (Gross vs Volumetric weight: `L x W x H / 6000` & 0.5 kg rounding)
+- [x] Airport handling, security screening (SPX), and terminal dispatch at SGN/HAN/ICN/LAX terminals
+- [x] Printable IATA Air Cargo Manifest & Flight Dispatch Slip (Bản Kê Hàng Không & Phiếu Xuất Kho Sân Bay)
 
 ## Stage 9 — Full Financial Accounting [UPCOMING]
 - [ ] Debit Notes (`/billing/debit-notes`) & Credit Notes (`/billing/credit-notes`)

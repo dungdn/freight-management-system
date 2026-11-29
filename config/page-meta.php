@@ -89,6 +89,10 @@ return [
         'title' => 'Carrier Bookings (Đặt Chỗ Hãng Tàu & CRO) | Cargo FMS',
         'description' => 'Shipping line carrier bookings, cut-off schedules, container release orders (CRO), and empty equipment allocation.',
     ],
+    '/operations/air-freight' => [
+        'title' => 'Air Freight Operations (Vận Tải Hàng Không) | Cargo FMS',
+        'description' => 'Air cargo consignments, gross/volumetric/chargeable weight calculations, flight dispatch, and security screening.',
+    ],
     '/docs/hbl' => [
         'title' => 'House Bill of Lading (HBL / HAWB) | Cargo FMS',
         'description' => 'Issue, manage, and print international multimodal House Bills of Lading with revision tracking.',

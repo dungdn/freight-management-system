@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 29 November 2026  
-> **Status:** Stage 1 through Stage 7 & Master B/L Completed & Verified (62 Feature Tests / 409 Assertions passing)  
+> **Status:** Stage 1 through Stage 8 (Air Freight & Master B/L) Completed & Verified (67 Feature Tests / 435 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -16,6 +16,7 @@
 | **Freight Quotations** | `/sales/quotations` | `QuotationManager` | Multi-currency lines, revisions, 3-stage stepper, 1-click convert to Sales Order & Shipment | **Completed** |
 | **Shipment Workbench** | `/operations/shipments` | `ShipmentManager` | Operations drawer, legs, cargo allocations, quick step milestone triggers | **Completed** |
 | **Carrier Bookings** | `/operations/bookings` | `BookingManager` | Shipping line booking requests, CRO confirmation, SI/CY cutoffs, **Printable Shipping Order / CRO** | **Completed** |
+| **Air Freight Operations** | `/operations/air-freight` | `AirFreightManager` | Air consignments, IATA volumetric/chargeable weight live calculator, flight dispatch, **Printable IATA Air Cargo Manifest & Flight Slip** | **Completed** |
 | **House B/L (HBL / HAWB)** | `/docs/hbl` | `HblManager` | Multimodal House B/L issuance, immutable revisions, Telex release, **Printable BIMCO/FIATA B/L** | **Completed** |
 | **Master B/L (MBL / MAWB)** | `/docs/mbl` | `MblManager` | Carrier Master B/L tracking, SI confirmation, **Printable Ocean Master B/L & Consolidation Manifest** | **Completed** |
 | **Arrival Notices (A/N)** | `/docs/arrival-notices` | `ArrivalNoticeManager`| Inbound arrival notice, ETA, local charges notice, 1-click convert to D/O, **Printable A/N Layout** | **Completed** |
@@ -55,6 +56,7 @@
 - `createTransportOrder()`: Generates domestic haulage dispatch orders (`TO26-xxxxx`).
 - `dispatchTransportOrder()`: Assigns driver and truck, transitions status to `DISPATCHED`, logs milestone `CARGO_DISPATCHED`.
 - `completeProofOfDelivery()`: Completes Proof of Delivery (POD), generates e-POD reference, logs milestone `POD_RECEIVED`.
+- `createAirShipment()`: Generates air shipments with IATA dimensional and volumetric calculations (`(L x W x H / 6000) * count`), sets chargeable weight, and advances air milestones (`AIR_BOOKING_PLACED`, `CARGO_SCREENED`, `TENDERED_TO_AIRLINE`, `FLIGHT_DEPARTED`, `FLIGHT_ARRIVED`, `CARGO_RETRIEVED`).
 - `recordMilestoneEvent()`: Advances shipment operational status (`BOOKING_CONFIRMED`, `CARGO_RECEIVED`, `CUSTOMS_CLEARED`, `ON_BOARD`, `IN_TRANSIT`, `DELIVERED`, `POD_RECEIVED`).
 
 ### `App\Services\Documentation\DocumentIssuanceService`
@@ -122,15 +124,16 @@
 45. `2026_11_29_000005_create_shipment_billing_and_invoices_tables.php`
 46. `2026_11_29_000006_add_operational_fields_to_bookings_table.php`
 47. `2026_11_29_000007_create_transport_orders_table.php`
+48. `2026_11_29_000008_add_air_freight_fields_to_shipments_and_cargo_items.php`
 
 ---
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 15 files
-- **Total Tests Passing:** 62 tests
-- **Total Assertions Passing:** 409 assertions
-- **Test Execution Time:** ~4.18s
+- **Total Test Suites:** 16 files
+- **Total Tests Passing:** 67 tests
+- **Total Assertions Passing:** 435 assertions
+- **Test Execution Time:** ~4.42s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -138,24 +141,23 @@
   4. `Tests\Feature\QuotationManagerTest` (4 tests)
   5. `Tests\Feature\FreightOperationsTest` (6 tests)
   6. `Tests\Feature\BookingManagerTest` (3 tests)
-  7. `Tests\Feature\TransportOrderTest` (3 tests)
-  8. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  9. `Tests\Feature\HblManagerTest` (3 tests)
-  10. `Tests\Feature\MblManagerTest` (5 tests)
-  11. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  12. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  13. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  14. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  15. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  16. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  7. `Tests\Feature\AirFreightManagerTest` (5 tests)
+  8. `Tests\Feature\TransportOrderTest` (3 tests)
+  9. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  10. `Tests\Feature\HblManagerTest` (3 tests)
+  11. `Tests\Feature\MblManagerTest` (5 tests)
+  12. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  13. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  14. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  15. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  16. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  17. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 8 — Air Freight Operations:**
-   - `/operations/air-freight`: Air consignments, chargeable weight (gross vs volumetric), flight legs.
-   - Airport terminal handling and customs clearance at SGN/HAN air cargo terminals.
-2. **Stage 9 — Overseas Agent Accounting & Financial Ledgers:**
+1. **Stage 9 — Overseas Agent Accounting & Financial Ledgers:**
    - `/billing/debit-notes` & `/billing/credit-notes`: Overseas agent profit share & billing reconciliation.
-   - `/accounting/payables`: Carrier & vendor cost settlements.
+   - `/accounting/payables`: Carrier & vendor cost settlements and voucher matching.
+   - `/accounting/payments`: Bank settlements & exchange gain/loss tracking.

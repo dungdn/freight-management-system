@@ -30,9 +30,18 @@ class Shipment extends Model
         'destination_location_id',
         'vessel_name',
         'voyage_no',
+        'flight_no',
+        'flight_date',
         'master_bl_no',
         'house_bl_no',
+        'awb_prefix',
         'carrier_partner_id',
+        'origin_airport_id',
+        'destination_airport_id',
+        'chargeable_weight_kg',
+        'air_terminal',
+        'cargo_security_status',
+        'awb_cutoff',
         'etd',
         'eta',
         'actual_departure',
@@ -44,6 +53,9 @@ class Shipment extends Model
     ];
 
     protected $casts = [
+        'flight_date' => 'date',
+        'awb_cutoff' => 'datetime',
+        'chargeable_weight_kg' => 'decimal:4',
         'etd' => 'datetime',
         'eta' => 'datetime',
         'actual_departure' => 'datetime',
@@ -86,6 +98,29 @@ class Shipment extends Model
     public function destinationLocation(): BelongsTo
     {
         return $this->belongsTo(Location::class, 'destination_location_id');
+    }
+
+    public function originAirport(): BelongsTo
+    {
+        return $this->belongsTo(Airport::class, 'origin_airport_id');
+    }
+
+    public function destinationAirport(): BelongsTo
+    {
+        return $this->belongsTo(Airport::class, 'destination_airport_id');
+    }
+
+    public function getMawbDisplayAttribute(): ?string
+    {
+        if (empty($this->master_bl_no)) {
+            return null;
+        }
+
+        if (!empty($this->awb_prefix) && !str_contains($this->master_bl_no, '-')) {
+            return "{$this->awb_prefix}-{$this->master_bl_no}";
+        }
+
+        return $this->master_bl_no;
     }
 
     public function creator(): BelongsTo

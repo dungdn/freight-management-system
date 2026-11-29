@@ -14,8 +14,9 @@ class Airport extends Model
         'iata_code',
         'icao_code',
         'name',
-        'country_code',
-        'city_code',
+        'country_id',
+        'location_id',
+        'timezone',
         'is_active',
     ];
 
@@ -28,6 +29,11 @@ class Airport extends Model
 
     public function country(): BelongsTo
     {
-        return $this->belongsTo(Country::class, 'country_code', 'code');
+        return $this->belongsTo(Country::class, 'country_id');
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'location_id');
     }
 }
