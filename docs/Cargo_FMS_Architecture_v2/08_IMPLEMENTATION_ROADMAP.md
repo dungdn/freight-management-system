@@ -32,10 +32,11 @@
 
 ## Stage 4 — Core Ocean Import FCL & Documentation [COMPLETED & VERIFIED]
 - [x] House Bill of Lading (HBL / HAWB) issuance, revisions, BIMCO/FIATA layout, Telex release, surrendered originals (`/docs/hbl`)
+- [x] Master Bill of Lading (MBL / MAWB) & Consolidation Cargo Manifest, carrier SI confirmation, Telex surrender, printable MBL and Manifest layout (`/docs/mbl`)
 - [x] Arrival Notice (A/N - Giấy Báo Hàng Đến) with ETA, CFS pickup, local charges notice, and 1-click D/O conversion (`/docs/arrival-notices`)
 - [x] Delivery Order (D/O) issuance, electronic e-DO release PIN, and official Port/ICD printable layout (`/docs/delivery-orders`)
 - [x] Document issuance domain service (`DocumentIssuanceService`)
-**Exit:** import workflow completes with traceable document and event history.
+**Exit:** import and export international transportation documentation workflows complete with traceable document, manifest, and event history.
 
 ## Stage 5 — Charges & Profit [COMPLETED & VERIFIED]
 - [x] Master Charge catalogue (`charge_codes`, `charge_categories`)

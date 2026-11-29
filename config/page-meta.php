@@ -93,6 +93,10 @@ return [
         'title' => 'House Bill of Lading (HBL / HAWB) | Cargo FMS',
         'description' => 'Issue, manage, and print international multimodal House Bills of Lading with revision tracking.',
     ],
+    '/docs/mbl' => [
+        'title' => 'Master Bill of Lading (MBL / MAWB) & Manifest | Cargo FMS',
+        'description' => 'Carrier Master Bill of Lading tracking, SI confirmation, and consolidation manifest.',
+    ],
     '/billing/invoices' => [
         'title' => 'Customer Invoices & Billing (AR) | Cargo FMS',
         'description' => 'Commercial freight invoicing, charge compilation, VAT calculations, and receivables management.',

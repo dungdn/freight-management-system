@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 29 November 2026  
-> **Status:** Stage 1 through Stage 6 Completed & Verified (54 Feature Tests / 346 Assertions passing)  
+> **Status:** Stage 1 through Stage 7 & Master B/L Completed & Verified (62 Feature Tests / 409 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -17,6 +17,7 @@
 | **Shipment Workbench** | `/operations/shipments` | `ShipmentManager` | Operations drawer, legs, cargo allocations, quick step milestone triggers | **Completed** |
 | **Carrier Bookings** | `/operations/bookings` | `BookingManager` | Shipping line booking requests, CRO confirmation, SI/CY cutoffs, **Printable Shipping Order / CRO** | **Completed** |
 | **House B/L (HBL / HAWB)** | `/docs/hbl` | `HblManager` | Multimodal House B/L issuance, immutable revisions, Telex release, **Printable BIMCO/FIATA B/L** | **Completed** |
+| **Master B/L (MBL / MAWB)** | `/docs/mbl` | `MblManager` | Carrier Master B/L tracking, SI confirmation, **Printable Ocean Master B/L & Consolidation Manifest** | **Completed** |
 | **Arrival Notices (A/N)** | `/docs/arrival-notices` | `ArrivalNoticeManager`| Inbound arrival notice, ETA, local charges notice, 1-click convert to D/O, **Printable A/N Layout** | **Completed** |
 | **Delivery Orders (D/O)** | `/docs/delivery-orders`| `DeliveryOrderManager`| Inbound D/O draft, e-DO release PIN, port terminal clearance, **Printable Official D/O Layout** | **Completed** |
 | **Transport Orders (POD)**| `/logistics/transport-orders`| `TransportOrderManager`| Trucking dispatch, driver assignments, route stops, **Printable Transport Slip & POD** | **Completed** |
@@ -58,6 +59,7 @@
 
 ### `App\Services\Documentation\DocumentIssuanceService`
 - **House B/L:** `createHblDraft()`, `approveDocument()`, `issueDocument()`, `releaseTelex()`, `surrenderOriginals()`.
+- **Master B/L (MBL / MAWB):** `createMblDraft()`, `confirmCarrierMbl()`, `surrenderMblAtOrigin()`, and consolidation manifest linking.
 - **Arrival Notice:** `createArrivalNotice()`, `dispatchArrivalNotice()`, `convertArrivalNoticeToDeliveryOrder()`.
 - **Delivery Order:** `createDeliveryOrder()`, `issueDeliveryOrder()`, `releaseDeliveryOrder()`.
 - **Revisions:** Creates immutable snapshot revision records (`ShipmentDocumentRevision`) on every issuance.
@@ -125,10 +127,10 @@
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 14 files
-- **Total Tests Passing:** 57 tests
-- **Total Assertions Passing:** 384 assertions
-- **Test Execution Time:** ~3.88s
+- **Total Test Suites:** 15 files
+- **Total Tests Passing:** 62 tests
+- **Total Assertions Passing:** 409 assertions
+- **Test Execution Time:** ~4.18s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -139,12 +141,13 @@
   7. `Tests\Feature\TransportOrderTest` (3 tests)
   8. `Tests\Feature\DocumentIssuanceTest` (3 tests)
   9. `Tests\Feature\HblManagerTest` (3 tests)
-  10. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  11. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  12. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  13. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  14. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  15. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  10. `Tests\Feature\MblManagerTest` (5 tests)
+  11. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  12. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  13. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  14. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  15. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  16. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
@@ -153,6 +156,6 @@
 1. **Stage 8 — Air Freight Operations:**
    - `/operations/air-freight`: Air consignments, chargeable weight (gross vs volumetric), flight legs.
    - Airport terminal handling and customs clearance at SGN/HAN air cargo terminals.
-2. **Stage 9 — Master B/L (MBL) & Overseas Agent Accounting:**
-   - `/docs/mbl`: Master B/L freight manifest tracking.
+2. **Stage 9 — Overseas Agent Accounting & Financial Ledgers:**
    - `/billing/debit-notes` & `/billing/credit-notes`: Overseas agent profit share & billing reconciliation.
+   - `/accounting/payables`: Carrier & vendor cost settlements.

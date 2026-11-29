@@ -583,4 +583,203 @@ class DocumentIssuanceService
             return $deliveryOrder;
         });
     }
+
+    /**
+     * Create a Master B/L (MBL / MAWB) draft for a shipment / carrier booking.
+     */
+    public function createMblDraft(int|Shipment $shipment, array $overrides = []): ShipmentDocument
+    {
+        $sh = $shipment instanceof Shipment ? $shipment : Shipment::findOrFail($shipment);
+        $sh->load(['customer', 'carrier', 'parties.partner', 'cargoItems', 'originLocation', 'destinationLocation']);
+
+        $docTypeCode = ($sh->transport_mode === 'AIR') ? 'MAWB' : 'MBL';
+        $docType = DocumentType::where('code', $docTypeCode)->first()
+            ?? DocumentType::where('code', 'MBL')->firstOrFail();
+
+        $existing = ShipmentDocument::where('shipment_id', $sh->id)
+            ->where('document_type_id', $docType->id)
+            ->first();
+
+        if ($existing && $existing->status === 'DRAFT') {
+            return $existing->load('items');
+        }
+
+        return DB::transaction(function () use ($sh, $docType, $overrides) {
+            $companyId = $sh->company_id;
+            $branchId = $sh->branch_id;
+
+            // Generate or assign Master B/L Number
+            $mblNumber = !empty($overrides['carrier_bl_no'])
+                ? trim($overrides['carrier_bl_no'])
+                : (!empty($sh->master_bl_no)
+                    ? $sh->master_bl_no
+                    : $this->sequenceService->generate('MBL', $branchId, $companyId));
+
+            // Default Shipper on MBL is typically the Forwarder / Origin Agent
+            $shipperName = $overrides['shipper_name'] ?? 'CARGO FMS LOGISTICS VIETNAM CO., LTD.';
+            $shipperAddress = $overrides['shipper_address'] ?? "SUITE 802, DIAMOND PLAZA, 34 LE DUAN BLVD\nDISTRICT 1, HO CHI MINH CITY, VIETNAM\nTEL: +84 28 3822 5588 | EMAIL: DOCS@CARGOFMS.COM";
+
+            // Default Consignee is typically Overseas Agent / Delivery Agent
+            $agentParty = $sh->parties->firstWhere('party_role', 'DESTINATION_AGENT')
+                ?? $sh->parties->firstWhere('party_role', 'OVERSEAS_AGENT')
+                ?? $sh->parties->firstWhere('party_role', 'CONSIGNEE');
+
+            $consigneeName = $overrides['consignee_name'] ?? ($agentParty?->name_snapshot ?? 'GLOBAL FREIGHT ALLIANCE DESTINATION PARTNER / TO ORDER');
+            $consigneeAddress = $overrides['consignee_address'] ?? ($agentParty?->address_snapshot ?? "LOGISTICS TERMINAL & DISTRIBUTION HUB\nPORT OF DISCHARGE CUSTOMS ZONE");
+
+            $notifyName = $overrides['notify_party_name'] ?? 'SAME AS CONSIGNEE';
+            $notifyAddress = $overrides['notify_party_address'] ?? null;
+
+            $freightTerm = $overrides['freight_term'] ?? ($sh->direction === 'INBOUND' ? 'COLLECT' : 'PREPAID');
+            $carrierName = $sh->carrier?->display_name ?? $sh->carrier?->legal_name ?? 'OCEAN CARRIER LINE';
+
+            $document = ShipmentDocument::create([
+                'company_id' => $companyId,
+                'branch_id' => $branchId,
+                'shipment_id' => $sh->id,
+                'document_type_id' => $docType->id,
+                'document_number' => $mblNumber,
+                'status' => 'DRAFT',
+                'release_type' => $overrides['release_type'] ?? 'ORIGINAL',
+                'shipper_name' => $shipperName,
+                'shipper_address' => $shipperAddress,
+                'consignee_name' => $consigneeName,
+                'consignee_address' => $consigneeAddress,
+                'notify_party_name' => $notifyName,
+                'notify_party_address' => $notifyAddress,
+                'vessel_name' => $overrides['vessel_name'] ?? ($sh->vessel_name ?? 'VESSEL TBD'),
+                'voyage_no' => $overrides['voyage_no'] ?? ($sh->voyage_no ?? 'V.01'),
+                'port_of_loading' => $overrides['port_of_loading'] ?? ($sh->originLocation?->name ?? 'CAT LAI PORT, HO CHI MINH CITY'),
+                'port_of_discharge' => $overrides['port_of_discharge'] ?? ($sh->destinationLocation?->name ?? 'PORT OF DISCHARGE'),
+                'place_of_receipt' => $overrides['place_of_receipt'] ?? ($sh->originLocation?->name ?? 'HO CHI MINH CITY'),
+                'place_of_delivery' => $overrides['place_of_delivery'] ?? ($sh->destinationLocation?->name ?? 'DESTINATION PORT TERMINAL'),
+                'freight_term' => $freightTerm,
+                'freight_payable_at' => $overrides['freight_payable_at'] ?? ($freightTerm === 'PREPAID' ? 'HO CHI MINH CITY, VIETNAM' : 'DESTINATION PORT'),
+                'number_of_original_bl' => $overrides['number_of_original_bl'] ?? 3,
+                'issue_place' => $overrides['issue_place'] ?? 'HO CHI MINH CITY, VIETNAM',
+                'issue_date' => $overrides['issue_date'] ?? now()->toDateString(),
+                'shipped_on_board_date' => $overrides['shipped_on_board_date'] ?? ($sh->actual_departure?->toDateString() ?? $sh->etd?->toDateString() ?? now()->toDateString()),
+                'remarks' => $overrides['remarks'] ?? "CARRIER: {$carrierName}\nCLEAN ON BOARD. SHIPPED ON BOARD OCEAN VESSEL.\nFCL/FCL CONSOLIDATION. SHIPPER'S LOAD, STOW, COUNT AND SEAL.",
+                'clauses' => $overrides['clauses'] ?? 'CARRIER BILL OF LADING TERMS AND CONDITIONS AS PER MASTER CONTRACT / BILL OF LADING.',
+                'created_by' => auth()->id(),
+            ]);
+
+            // Copy cargo items to document items
+            if ($sh->cargoItems->isNotEmpty()) {
+                foreach ($sh->cargoItems as $item) {
+                    ShipmentDocumentItem::create([
+                        'shipment_document_id' => $document->id,
+                        'container_number' => $item->container_number,
+                        'seal_number' => $item->seal_number,
+                        'package_type' => $item->package_type_code ?? 'PACKAGES',
+                        'package_count' => $item->package_count,
+                        'description_of_goods' => $item->description,
+                        'marks_and_numbers' => $item->marks_and_numbers ?? 'CONSOLIDATED CARGO AS PER ATTACHED MANIFEST',
+                        'gross_weight_kg' => $item->gross_weight_kg ?? 0,
+                        'measurement_cbm' => $item->volume_cbm ?? 0,
+                    ]);
+                }
+            } else {
+                ShipmentDocumentItem::create([
+                    'shipment_document_id' => $document->id,
+                    'container_number' => 'MSKU7788990',
+                    'seal_number' => 'ML554433',
+                    'package_type' => 'CONTAINER',
+                    'package_count' => 1,
+                    'description_of_goods' => 'CONSOLIDATED COMMERCIAL SHIPMENT - SAID TO CONTAIN GENERAL MERCHANDISE',
+                    'marks_and_numbers' => 'N/M',
+                    'gross_weight_kg' => 12500,
+                    'measurement_cbm' => 45.0,
+                ]);
+            }
+
+            // Sync master_bl_no on shipment
+            $sh->update(['master_bl_no' => $document->document_number]);
+
+            return $document->load('items');
+        });
+    }
+
+    /**
+     * Confirm Master B/L with Carrier B/L number and Shipped On Board date.
+     */
+    public function confirmCarrierMbl(int|ShipmentDocument $document, string $carrierBlNo, ?string $onBoardDate = null): ShipmentDocument
+    {
+        $doc = $document instanceof ShipmentDocument ? $document : ShipmentDocument::findOrFail($document);
+        $doc->load(['items', 'shipment']);
+
+        return DB::transaction(function () use ($doc, $carrierBlNo, $onBoardDate) {
+            $nextRev = (int) $doc->revisions()->max('revision_number') + 1;
+            $cleanCarrierBlNo = trim($carrierBlNo);
+
+            $updateData = [
+                'document_number' => $cleanCarrierBlNo,
+                'status' => 'ISSUED',
+                'issue_date' => $doc->issue_date ?? now()->toDateString(),
+            ];
+
+            if ($onBoardDate) {
+                $updateData['shipped_on_board_date'] = $onBoardDate;
+            }
+
+            $doc->update($updateData);
+
+            // Record snapshot revision
+            $snapshot = array_merge($doc->toArray(), [
+                'items' => $doc->items->toArray(),
+                'carrier_bl_no' => $cleanCarrierBlNo,
+                'confirmed_at' => now()->toIso8601String(),
+                'confirmed_by' => auth()->user()?->name ?? 'System Documentation Clerk',
+            ]);
+
+            ShipmentDocumentRevision::create([
+                'shipment_document_id' => $doc->id,
+                'revision_number' => $nextRev,
+                'document_snapshot' => $snapshot,
+                'status' => 'ISSUED',
+                'change_summary' => "Confirmed carrier Master B/L #{$cleanCarrierBlNo}",
+                'created_by' => auth()->id(),
+            ]);
+
+            // Sync shipment
+            $doc->shipment->update([
+                'master_bl_no' => $cleanCarrierBlNo,
+            ]);
+
+            // Milestone event
+            $this->operationsService->recordMilestoneEvent(
+                $doc->shipment,
+                'MBL_CONFIRMED',
+                "Carrier Master B/L #{$cleanCarrierBlNo} confirmed with on-board date " . ($doc->shipped_on_board_date?->toDateString() ?? now()->toDateString())
+            );
+
+            return $doc;
+        });
+    }
+
+    /**
+     * Surrender Master B/L at Origin / Record Carrier Telex Release.
+     */
+    public function surrenderMblAtOrigin(int|ShipmentDocument $document, ?string $telexReference = null): ShipmentDocument
+    {
+        $doc = $document instanceof ShipmentDocument ? $document : ShipmentDocument::findOrFail($document);
+
+        return DB::transaction(function () use ($doc, $telexReference) {
+            $telexNote = $telexReference ?? ('TLX-' . strtoupper(substr(md5(uniqid((string) mt_rand(), true)), 0, 8)));
+
+            $doc->update([
+                'status' => 'SURRENDERED',
+                'release_type' => 'TELEX_RELEASE',
+                'remarks' => trim(($doc->remarks ?? '') . "\n[CARRIER MBL SURRENDERED / TELEX RELEASE: {$telexNote} AT " . now()->toDateTimeString() . "]"),
+            ]);
+
+            $this->operationsService->recordMilestoneEvent(
+                $doc->shipment,
+                'MBL_SURRENDERED',
+                "Carrier Master B/L #{$doc->document_number} surrendered at origin (Ref: {$telexNote})."
+            );
+
+            return $doc;
+        });
+    }
 }

@@ -46,7 +46,7 @@ Route::prefix('operations')->name('operations.')->group(function () use ($fmsMod
 // Documentation
 Route::prefix('docs')->name('docs.')->group(function () use ($fmsModule) {
     Route::get('/hbl', fn () => view('pages.docs.hbl.index', ['title' => 'House Bill of Lading (HBL / HAWB)']))->name('hbl');
-    Route::get('/mbl', $fmsModule('Master Bill of Lading (MBL / MAWB)', 'Manage carrier Master Bills of Lading, shipping line consignments, and freight manifest.', ['business_partners', 'ports', 'airports']))->name('mbl');
+    Route::get('/mbl', fn () => view('pages.docs.mbl.index', ['title' => 'Master Bill of Lading (MBL / MAWB) & Manifest']))->name('mbl');
     Route::get('/arrival-notices', fn () => view('pages.docs.arrival-notices.index', ['title' => 'Arrival Notices (A/N - Giấy Báo Hàng Đến)']))->name('arrival-notices');
     Route::get('/delivery-orders', fn () => view('pages.docs.delivery-orders.index', ['title' => 'Delivery Orders (D/O - Lệnh Giao Hàng)']))->name('delivery-orders');
 });
