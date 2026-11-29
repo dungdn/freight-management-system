@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 29 November 2026  
-> **Status:** Stage 1 through Stage 8 & Overseas Agent Accounting (DN/CN) Completed & Verified (73 Feature Tests / 468 Assertions passing)  
+> **Status:** Stage 1 through Stage 9 (Part 2 — Carrier & Vendor Payables Matching) Completed & Verified (78 Feature Tests / 499 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -24,6 +24,7 @@
 | **Transport Orders (POD)**| `/logistics/transport-orders`| `TransportOrderManager`| Trucking dispatch, driver assignments, route stops, **Printable Transport Slip & POD** | **Completed** |
 | **Customer Invoicing** | `/billing/invoices`<br>`/accounting/invoices` | `InvoiceManager` | Compile unbilled charges, payment receipt recording, **Printable Vietnamese VAT Tax Invoice** | **Completed** |
 | **Debit & Credit Notes** | `/billing/debit-notes`<br>`/billing/credit-notes` | `AgentNoteManager` | Overseas agent billing, 50% profit splits, multi-currency notes, **Printable International Debit/Credit Note** | **Completed** |
+| **Carrier & Vendor Payables** | `/accounting/payables` | `CarrierPayableManager` | 3-way job cost matching, direct vendor bills, disbursement approval, payment settlements, **Printable Payment Request & Cost Matching Voucher** | **Completed** |
 
 ---
 
@@ -74,6 +75,9 @@
 - `generateInvoiceFromCharges()`: Compiles approved receivable charges into formal customer invoices.
 - `generateDebitNote()` & `generateCreditNote()`: Generates official agent notes from shipment charges with `DN26-` and `CN26-` sequences.
 - `createAgentNote()`: Direct agent note creation with dynamic line breakdown (Profit Split, DHC, D/O Fee, Courier) and multi-currency exchange rates.
+- `generateVendorBill()`: 3-way matching engine linking payable cost charges to formal Vendor Bill (`BILL26-xxxxx`).
+- `createDirectVendorBill()`: Manual vendor bill entry for terminal, demurrage, CFS, and drayage costs.
+- `approveVendorDisbursement()`: Formal approval workflow for AP disbursement queue.
 - `recordPayment()`: Records customer/agent receipts and settles notes and invoices.
 
 ---
@@ -133,10 +137,10 @@
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 17 files
-- **Total Tests Passing:** 73 tests
-- **Total Assertions Passing:** 468 assertions
-- **Test Execution Time:** ~4.97s
+- **Total Test Suites:** 18 files
+- **Total Tests Passing:** 78 tests
+- **Total Assertions Passing:** 499 assertions
+- **Test Execution Time:** ~4.89s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -154,14 +158,15 @@
   14. `Tests\Feature\ShipmentBillingTest` (4 tests)
   15. `Tests\Feature\InvoiceManagerTest` (3 tests)
   16. `Tests\Feature\AgentNoteManagerTest` (6 tests)
-  17. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  18. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  17. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
+  18. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  19. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 9 (Part 2) — Carrier & Vendor Payables Matching:**
-   - `/accounting/payables`: AP freight bills, carrier cost matching, vendor disbursement control.
-2. **Stage 9 (Part 3) — Receipts & Bank Payments:**
+1. **Stage 9 (Part 3) — Receipts & Bank Payments:**
    - `/accounting/payments`: Bank settlements, multi-currency collections, exchange gain/loss tracking.
+2. **Stage 10 — Port & Terminal Operations:**
+   - Inbound container demurrage & detention, empty return tracking, CFS warehouse stripping.

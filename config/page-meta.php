@@ -117,6 +117,10 @@ return [
         'title' => 'Customer Invoices & AR Ledger | Cargo FMS',
         'description' => 'Commercial freight invoicing, charge compilation, VAT calculations, and receivables management.',
     ],
+    '/accounting/payables' => [
+        'title' => 'Carrier & Vendor Payables Matching (AP) | Cargo FMS',
+        'description' => 'Carrier and vendor bill 3-way matching, cost reconciliation, disbursement approval, and vendor payment vouchers.',
+    ],
     '/docs/arrival-notices' => [
         'title' => 'Arrival Notices (A/N - Giấy Báo Hàng Đến) | Cargo FMS',
         'description' => 'Dispatch automated Arrival Notices with vessel schedule, cargo particulars, and import charge breakdowns.',

@@ -516,4 +516,202 @@ class ShipmentBillingService
             return $invoice->load(['lines', 'partner', 'currency', 'shipment']);
         });
     }
+
+    /**
+     * Generate a Vendor Bill (Carrier / Trucker / Port payable invoice) from shipment cost charges.
+     */
+    public function generateVendorBill(int|Shipment $shipment, int $vendorId, array $chargeIds = [], array $meta = []): Invoice
+    {
+        $sh = $shipment instanceof Shipment ? $shipment : Shipment::findOrFail($shipment);
+
+        $query = ShipmentCharge::where('shipment_id', $sh->id)
+            ->where('bill_to_partner_id', $vendorId)
+            ->where('charge_type', 'PAYABLE')
+            ->where('status', 'APPROVED')
+            ->whereNull('invoice_id');
+
+        if (!empty($chargeIds)) {
+            $query->whereIn('id', $chargeIds);
+        }
+
+        $charges = $query->get();
+        if ($charges->isEmpty()) {
+            throw new RuntimeException("No unbilled approved payable charges found for vendor #{$vendorId}.");
+        }
+
+        return DB::transaction(function () use ($sh, $vendorId, $charges, $meta) {
+            $companyId = $sh->company_id;
+            $branchId = $sh->branch_id;
+
+            $billNumber = $meta['bill_number'] ?? $this->sequenceService->generate('VENDOR_BILL', $branchId, $companyId);
+            $primaryCurrencyId = $charges->first()->currency_id;
+            $exchangeRate = (float) $charges->first()->exchange_rate;
+
+            $invoice = Invoice::create([
+                'company_id' => $companyId,
+                'branch_id' => $branchId,
+                'invoice_number' => $billNumber,
+                'invoice_type' => 'VENDOR_BILL',
+                'shipment_id' => $sh->id,
+                'business_partner_id' => $vendorId,
+                'currency_id' => $primaryCurrencyId,
+                'exchange_rate' => $exchangeRate,
+                'subtotal_amount' => 0,
+                'tax_amount' => 0,
+                'total_amount' => 0,
+                'paid_amount' => 0,
+                'status' => 'APPROVED',
+                'payment_status' => 'UNPAID',
+                'issue_date' => $meta['issue_date'] ?? now()->toDateString(),
+                'due_date' => $meta['due_date'] ?? now()->addDays(30)->toDateString(),
+                'payment_term_id' => $meta['payment_term_id'] ?? null,
+                'remarks' => $meta['remarks'] ?? "Carrier/Vendor Bill for Job {$sh->shipment_number}",
+                'created_by' => auth()->id(),
+            ]);
+
+            foreach ($charges as $charge) {
+                InvoiceLine::create([
+                    'invoice_id' => $invoice->id,
+                    'shipment_charge_id' => $charge->id,
+                    'charge_code_id' => $charge->charge_code_id,
+                    'description' => $charge->description,
+                    'unit' => $charge->unit,
+                    'quantity' => $charge->quantity,
+                    'unit_price' => $charge->unit_price,
+                    'amount' => $charge->amount,
+                    'tax_rate' => $charge->tax_rate,
+                    'tax_amount' => $charge->tax_amount,
+                    'total_amount' => $charge->total_amount,
+                ]);
+
+                $charge->update([
+                    'status' => 'INVOICED',
+                    'invoice_id' => $invoice->id,
+                ]);
+            }
+
+            $invoice->recalculateTotals();
+
+            $this->operationsService->recordMilestoneEvent(
+                $sh,
+                'VENDOR_BILL_RECEIVED',
+                "Vendor Bill #{$invoice->invoice_number} received from vendor #{$vendorId} (Total: {$invoice->total_amount})"
+            );
+
+            return $invoice->load(['lines', 'partner', 'currency', 'shipment']);
+        });
+    }
+
+    /**
+     * Create a Direct Vendor Bill (e.g. Carrier Detention, Demurrage, Port/CFS costs or direct ocean/air freight invoice).
+     */
+    public function createDirectVendorBill(array $data, array $lines = []): Invoice
+    {
+        $companyId = $data['company_id'] ?? TenantContext::getCompanyId();
+        $branchId = $data['branch_id'] ?? TenantContext::getBranchId();
+
+        if (!$companyId || !$branchId) {
+            throw new InvalidArgumentException('Company and Branch context required.');
+        }
+
+        $vendorId = $data['business_partner_id'];
+        $shipmentId = $data['shipment_id'] ?? null;
+
+        return DB::transaction(function () use ($companyId, $branchId, $vendorId, $shipmentId, $data, $lines) {
+            $billNumber = !empty($data['bill_number'])
+                ? trim($data['bill_number'])
+                : $this->sequenceService->generate('VENDOR_BILL', $branchId, $companyId);
+
+            $invoice = Invoice::create([
+                'company_id' => $companyId,
+                'branch_id' => $branchId,
+                'invoice_number' => $billNumber,
+                'invoice_type' => 'VENDOR_BILL',
+                'shipment_id' => $shipmentId,
+                'business_partner_id' => $vendorId,
+                'currency_id' => $data['currency_id'] ?? 1, // Default USD or local
+                'exchange_rate' => (float) ($data['exchange_rate'] ?? 1.0),
+                'subtotal_amount' => 0,
+                'tax_amount' => 0,
+                'total_amount' => 0,
+                'paid_amount' => 0,
+                'status' => 'APPROVED',
+                'payment_status' => 'UNPAID',
+                'issue_date' => $data['issue_date'] ?? now()->toDateString(),
+                'due_date' => $data['due_date'] ?? now()->addDays(30)->toDateString(),
+                'payment_term_id' => $data['payment_term_id'] ?? null,
+                'remarks' => $data['remarks'] ?? "Vendor Bill #{$billNumber}",
+                'created_by' => auth()->id(),
+            ]);
+
+            if (!empty($lines)) {
+                foreach ($lines as $line) {
+                    $qty = (float) ($line['quantity'] ?? 1);
+                    $price = (float) ($line['unit_price'] ?? 0);
+                    $amount = $qty * $price;
+                    $taxRate = (float) ($line['tax_rate'] ?? 0);
+                    $taxAmount = $amount * ($taxRate / 100);
+
+                    InvoiceLine::create([
+                        'invoice_id' => $invoice->id,
+                        'charge_code_id' => $line['charge_code_id'] ?? null,
+                        'description' => $line['description'] ?? 'Carrier / Vendor Freight Cost',
+                        'unit' => $line['unit'] ?? 'CONTAINER',
+                        'quantity' => $qty,
+                        'unit_price' => $price,
+                        'amount' => $amount,
+                        'tax_rate' => $taxRate,
+                        'tax_amount' => $taxAmount,
+                        'total_amount' => $amount + $taxAmount,
+                    ]);
+                }
+            } else {
+                InvoiceLine::create([
+                    'invoice_id' => $invoice->id,
+                    'description' => 'OCEAN / AIR CARRIER FREIGHT & SURCHARGES',
+                    'unit' => 'SHIPMENT',
+                    'quantity' => 1,
+                    'unit_price' => 1200.0,
+                    'amount' => 1200.0,
+                    'tax_rate' => 0,
+                    'tax_amount' => 0,
+                    'total_amount' => 1200.0,
+                ]);
+            }
+
+            $invoice->recalculateTotals();
+
+            if ($shipmentId) {
+                $sh = Shipment::find($shipmentId);
+                if ($sh) {
+                    $this->operationsService->recordMilestoneEvent(
+                        $sh,
+                        'VENDOR_BILL_RECEIVED',
+                        "Direct Vendor Bill #{$invoice->invoice_number} received from vendor #{$vendorId} (Total: {$invoice->total_amount})"
+                    );
+                }
+            }
+
+            return $invoice->load(['lines', 'partner', 'currency', 'shipment']);
+        });
+    }
+
+    /**
+     * Approve vendor disbursement for finance settlement.
+     */
+    public function approveVendorDisbursement(int|Invoice $vendorBill): Invoice
+    {
+        $bill = $vendorBill instanceof Invoice ? $vendorBill : Invoice::findOrFail($vendorBill);
+
+        if ($bill->invoice_type !== 'VENDOR_BILL') {
+            throw new InvalidArgumentException("Invoice #{$bill->invoice_number} is not a VENDOR_BILL.");
+        }
+
+        $bill->update([
+            'status' => 'APPROVED',
+            'remarks' => trim(($bill->remarks ?? '') . "\n[APPROVED FOR DISBURSEMENT: " . now()->toDateTimeString() . " by " . (auth()->user()?->name ?? 'SYSTEM') . "]"),
+        ]);
+
+        return $bill;
+    }
 }

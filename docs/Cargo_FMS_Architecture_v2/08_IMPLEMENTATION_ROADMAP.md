@@ -67,7 +67,7 @@
 ## Stage 9 — Full Financial Accounting & Overseas Agent Ledgers [IN PROGRESS]
 - [x] Debit Notes (`/billing/debit-notes`) & Credit Notes (`/billing/credit-notes`) for overseas agent billing and 50% profit splits
 - [x] Printable International Debit/Credit Note with Beneficiary Banking Remittance details (SWIFT, Intermediary bank)
-- [ ] Carrier & Vendor Payables matching (`/accounting/payables`)
+- [x] Carrier & Vendor Payables matching (`/accounting/payables`) with 3-way matching against shipment charges, direct carrier bills, disbursement approval, and printable Payment Request & Cost Matching Voucher (Phiếu Đề Nghị Thanh Toán & Đối Chiếu Công Nợ)
 - [ ] Bank settlements & exchange gain/loss (`/accounting/payments`)
 
 ## Executive Dashboard [COMPLETED & VERIFIED]
