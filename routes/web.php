@@ -60,13 +60,14 @@ Route::prefix('logistics')->name('logistics.')->group(function () use ($fmsModul
 
 // 2. Finance & Billing
 Route::prefix('billing')->name('billing.')->group(function () use ($fmsModule) {
+    Route::get('/invoices', fn () => view('pages.billing.invoices.index', ['title' => 'Customer Invoices & Billing (AR)']))->name('invoices');
     Route::get('/charges', $fmsModule('Shipment Charges & Costing', 'Manage buy/sell charge lines, currency conversions, and gross profit reconciliation.', ['charge_codes', 'charge_categories', 'currencies', 'exchange_rates']))->name('charges');
     Route::get('/debit-notes', $fmsModule('Debit Notes', 'Issue debit notes to overseas freight agents and clients for origin/destination charges.', ['numbering_sequences', 'business_partners', 'currencies']))->name('debit-notes');
     Route::get('/credit-notes', $fmsModule('Credit Notes', 'Process billing adjustments, rebates, and credit notes.', ['numbering_sequences', 'business_partners', 'currencies']))->name('credit-notes');
 });
 
 Route::prefix('accounting')->name('accounting.')->group(function () use ($fmsModule) {
-    Route::get('/invoices', $fmsModule('Customer Invoices', 'Commercial VAT invoices, e-invoicing integration, and AR receivables ledger.', ['tax_codes', 'payment_terms', 'currencies', 'numbering_sequences']))->name('invoices');
+    Route::get('/invoices', fn () => view('pages.billing.invoices.index', ['title' => 'Customer Invoices (AR)']))->name('invoices');
     Route::get('/payables', $fmsModule('Carrier & Vendor Payables', 'AP freight bills, carrier cost matching, and vendor disbursement control.', ['business_partners', 'payment_terms', 'currencies']))->name('payables');
     Route::get('/payments', $fmsModule('Receipts & Payments', 'Bank settlements, customer collections, and multi-currency exchange gain/loss.', ['currencies', 'exchange_rates', 'payment_terms']))->name('payments');
 });

@@ -129,4 +129,45 @@ class Shipment extends Model
         return $this->hasOne(ShipmentDocument::class, 'shipment_id')
             ->whereHas('documentType', fn ($q) => $q->where('code', 'HBL'));
     }
+
+    public function charges(): HasMany
+    {
+        return $this->hasMany(ShipmentCharge::class, 'shipment_id');
+    }
+
+    public function receivableCharges(): HasMany
+    {
+        return $this->hasMany(ShipmentCharge::class, 'shipment_id')->where('charge_type', 'RECEIVABLE');
+    }
+
+    public function payableCharges(): HasMany
+    {
+        return $this->hasMany(ShipmentCharge::class, 'shipment_id')->where('charge_type', 'PAYABLE');
+    }
+
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class, 'shipment_id');
+    }
+
+    public function totalRevenueLocal(): float
+    {
+        return (float) $this->receivableCharges()->where('status', '!=', 'CANCELLED')->sum('amount_local');
+    }
+
+    public function totalCostLocal(): float
+    {
+        return (float) $this->payableCharges()->where('status', '!=', 'CANCELLED')->sum('amount_local');
+    }
+
+    public function grossProfitLocal(): float
+    {
+        return $this->totalRevenueLocal() - $this->totalCostLocal();
+    }
+
+    public function profitMarginPercent(): float
+    {
+        $rev = $this->totalRevenueLocal();
+        return $rev > 0 ? ($this->grossProfitLocal() / $rev) * 100 : 0.0;
+    }
 }

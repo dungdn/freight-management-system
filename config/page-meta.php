@@ -89,4 +89,12 @@ return [
         'title' => 'House Bill of Lading (HBL / HAWB) | Cargo FMS',
         'description' => 'Issue, manage, and print international multimodal House Bills of Lading with revision tracking.',
     ],
+    '/billing/invoices' => [
+        'title' => 'Customer Invoices & Billing (AR) | Cargo FMS',
+        'description' => 'Commercial freight invoicing, charge compilation, VAT calculations, and receivables management.',
+    ],
+    '/accounting/invoices' => [
+        'title' => 'Customer Invoices & AR Ledger | Cargo FMS',
+        'description' => 'Commercial freight invoicing, charge compilation, VAT calculations, and receivables management.',
+    ],
 ];
