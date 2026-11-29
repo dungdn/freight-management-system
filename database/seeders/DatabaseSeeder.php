@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             NetworkGeographySeeder::class,
             OrganizationAndUserSeeder::class,
             CommercialMasterSeeder::class,
+            DocumentTypeSeeder::class,
         ]);
     }
 }

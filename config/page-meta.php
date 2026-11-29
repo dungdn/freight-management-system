@@ -85,4 +85,8 @@ return [
         'title' => 'Freight Operations Workbench (Jobs) | Cargo FMS',
         'description' => 'Operational freight job workbench tracking ocean, air, and road consignments, routing, and milestones.',
     ],
+    '/docs/hbl' => [
+        'title' => 'House Bill of Lading (HBL / HAWB) | Cargo FMS',
+        'description' => 'Issue, manage, and print international multimodal House Bills of Lading with revision tracking.',
+    ],
 ];

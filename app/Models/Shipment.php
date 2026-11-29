@@ -118,4 +118,15 @@ class Shipment extends Model
         return $this->belongsToMany(Booking::class, 'booking_shipment_links', 'shipment_id', 'booking_id')
             ->withPivot('linked_at');
     }
+
+    public function documents(): HasMany
+    {
+        return $this->hasMany(ShipmentDocument::class, 'shipment_id');
+    }
+
+    public function hblDocument(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(ShipmentDocument::class, 'shipment_id')
+            ->whereHas('documentType', fn ($q) => $q->where('code', 'HBL'));
+    }
 }
