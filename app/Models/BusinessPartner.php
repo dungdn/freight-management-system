@@ -87,4 +87,9 @@ class BusinessPartner extends Model
             ->where('is_active', true)
             ->exists();
     }
+
+    public function getPartnerNameAttribute(): string
+    {
+        return $this->display_name ?: $this->legal_name;
+    }
 }

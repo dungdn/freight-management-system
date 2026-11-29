@@ -19,6 +19,19 @@ class Booking extends Model
         'booking_number',
         'carrier_partner_id',
         'booking_reference',
+        'vessel_name',
+        'voyage_no',
+        'pol_location_id',
+        'pod_location_id',
+        'etd',
+        'eta',
+        'si_cutoff',
+        'vgm_cutoff',
+        'cy_cutoff',
+        'equipment_summary',
+        'empty_pickup_depot',
+        'full_return_terminal',
+        'remarks',
         'status',
         'confirmed_at',
         'created_by',
@@ -26,11 +39,26 @@ class Booking extends Model
 
     protected $casts = [
         'confirmed_at' => 'datetime',
+        'etd' => 'datetime',
+        'eta' => 'datetime',
+        'si_cutoff' => 'datetime',
+        'vgm_cutoff' => 'datetime',
+        'cy_cutoff' => 'datetime',
     ];
 
     public function carrier(): BelongsTo
     {
         return $this->belongsTo(BusinessPartner::class, 'carrier_partner_id');
+    }
+
+    public function polLocation(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'pol_location_id');
+    }
+
+    public function podLocation(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'pod_location_id');
     }
 
     public function creator(): BelongsTo

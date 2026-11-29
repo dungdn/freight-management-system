@@ -85,6 +85,10 @@ return [
         'title' => 'Freight Operations Workbench (Jobs) | Cargo FMS',
         'description' => 'Operational freight job workbench tracking ocean, air, and road consignments, routing, and milestones.',
     ],
+    '/operations/bookings' => [
+        'title' => 'Carrier Bookings (Đặt Chỗ Hãng Tàu & CRO) | Cargo FMS',
+        'description' => 'Shipping line carrier bookings, cut-off schedules, container release orders (CRO), and empty equipment allocation.',
+    ],
     '/docs/hbl' => [
         'title' => 'House Bill of Lading (HBL / HAWB) | Cargo FMS',
         'description' => 'Issue, manage, and print international multimodal House Bills of Lading with revision tracking.',

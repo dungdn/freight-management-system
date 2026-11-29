@@ -31,4 +31,14 @@ class Location extends Model
     {
         return $this->belongsTo(Country::class, 'country_code', 'code');
     }
+
+    public function getLocationNameAttribute(): string
+    {
+        return $this->name;
+    }
+
+    public function getLocationCodeAttribute(): ?string
+    {
+        return $this->code ?? $this->location_code ?? 'N/A';
+    }
 }

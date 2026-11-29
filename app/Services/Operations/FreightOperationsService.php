@@ -225,6 +225,12 @@ class FreightOperationsService
                 'booking_number' => $bookingNumber,
                 'carrier_partner_id' => $carrierId,
                 'booking_reference' => $bookingReference,
+                'vessel_name' => $sh->vessel_name,
+                'voyage_no' => $sh->voyage_no,
+                'pol_location_id' => $sh->origin_location_id,
+                'pod_location_id' => $sh->destination_location_id,
+                'etd' => $sh->etd,
+                'eta' => $sh->eta,
                 'status' => 'CONFIRMED',
                 'confirmed_at' => now(),
                 'created_by' => auth()->id(),
@@ -239,6 +245,108 @@ class FreightOperationsService
             );
 
             return $booking;
+        });
+    }
+
+    /**
+     * Create an operational carrier booking with comprehensive cut-off schedule and container allocation.
+     */
+    public function createStandaloneBooking(array $data, array $linkedShipmentIds = []): Booking
+    {
+        $companyId = $data['company_id'] ?? TenantContext::getCompanyId();
+        $branchId = $data['branch_id'] ?? TenantContext::getBranchId();
+
+        if (!$companyId) {
+            throw new InvalidArgumentException('Company context is required to create a carrier booking.');
+        }
+
+        return DB::transaction(function () use ($data, $linkedShipmentIds, $companyId, $branchId) {
+            $bookingNumber = $this->sequenceService->generate('BOOKING', $branchId, $companyId);
+            $status = $data['status'] ?? 'REQUESTED';
+            $isConfirmed = ($status === 'CONFIRMED');
+
+            $booking = Booking::create([
+                'company_id' => $companyId,
+                'branch_id' => $branchId,
+                'booking_number' => $bookingNumber,
+                'carrier_partner_id' => $data['carrier_partner_id'] ?? null,
+                'booking_reference' => $data['booking_reference'] ?? null,
+                'vessel_name' => $data['vessel_name'] ?? null,
+                'voyage_no' => $data['voyage_no'] ?? null,
+                'pol_location_id' => $data['pol_location_id'] ?? null,
+                'pod_location_id' => $data['pod_location_id'] ?? null,
+                'etd' => !empty($data['etd']) ? \Carbon\Carbon::parse($data['etd']) : null,
+                'eta' => !empty($data['eta']) ? \Carbon\Carbon::parse($data['eta']) : null,
+                'si_cutoff' => !empty($data['si_cutoff']) ? \Carbon\Carbon::parse($data['si_cutoff']) : null,
+                'vgm_cutoff' => !empty($data['vgm_cutoff']) ? \Carbon\Carbon::parse($data['vgm_cutoff']) : null,
+                'cy_cutoff' => !empty($data['cy_cutoff']) ? \Carbon\Carbon::parse($data['cy_cutoff']) : null,
+                'equipment_summary' => $data['equipment_summary'] ?? '1x40HC',
+                'empty_pickup_depot' => $data['empty_pickup_depot'] ?? 'ICD SOTRANS / CAT LAI DEPOT',
+                'full_return_terminal' => $data['full_return_terminal'] ?? 'CAT LAI TERMINAL / CAI MEP TCIT',
+                'remarks' => $data['remarks'] ?? null,
+                'status' => $status,
+                'confirmed_at' => $isConfirmed ? now() : null,
+                'created_by' => auth()->id(),
+            ]);
+
+            if (!empty($linkedShipmentIds)) {
+                $booking->shipments()->syncWithPivotValues($linkedShipmentIds, ['linked_at' => now()]);
+
+                if ($isConfirmed) {
+                    foreach ($booking->shipments as $sh) {
+                        $this->recordMilestoneEvent(
+                            $sh,
+                            'BOOKING_CONFIRMED',
+                            "Carrier Booking {$booking->booking_number} ({$booking->booking_reference}) confirmed."
+                        );
+                    }
+                }
+            }
+
+            return $booking->load(['carrier', 'polLocation', 'podLocation', 'shipments']);
+        });
+    }
+
+    /**
+     * Confirm an existing requested booking with carrier reference.
+     */
+    public function confirmBooking(int|Booking $booking, array $confirmationData = []): Booking
+    {
+        $bk = $booking instanceof Booking ? $booking : Booking::findOrFail($booking);
+
+        return DB::transaction(function () use ($bk, $confirmationData) {
+            $updates = [
+                'status' => 'CONFIRMED',
+                'confirmed_at' => now(),
+            ];
+
+            if (!empty($confirmationData['booking_reference'])) {
+                $updates['booking_reference'] = $confirmationData['booking_reference'];
+            }
+            if (!empty($confirmationData['vessel_name'])) {
+                $updates['vessel_name'] = $confirmationData['vessel_name'];
+            }
+            if (!empty($confirmationData['voyage_no'])) {
+                $updates['voyage_no'] = $confirmationData['voyage_no'];
+            }
+            if (!empty($confirmationData['cy_cutoff'])) {
+                $updates['cy_cutoff'] = \Carbon\Carbon::parse($confirmationData['cy_cutoff']);
+            }
+            if (!empty($confirmationData['si_cutoff'])) {
+                $updates['si_cutoff'] = \Carbon\Carbon::parse($confirmationData['si_cutoff']);
+            }
+
+            $bk->update($updates);
+
+            foreach ($bk->shipments as $sh) {
+                $this->recordMilestoneEvent(
+                    $sh,
+                    'BOOKING_CONFIRMED',
+                    "Carrier Booking {$bk->booking_number} confirmed by carrier (" . ($bk->booking_reference ?? 'REF') . ")"
+                );
+            }
+
+            return $bk->load(['carrier', 'shipments']);
         });
     }
 }

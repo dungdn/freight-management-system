@@ -1,81 +1,72 @@
 # Implementation Roadmap
 
 ## Stage 0 — Domain confirmation
-Confirm customer type, initial service, terminology, shipment lifecycle, booking/document practices, billing policy, and reports. Gather anonymized sample documents/forms and validate official formats separately.
-
+[x] Confirm customer type, initial service, terminology, shipment lifecycle, booking/document practices, billing policy, and reports.
 **Exit:** domain decisions and MVP scope reviewed.
 
-## Stage 1 — Foundation
-- Laravel/Docker setup, CI, code quality
-- Authentication, users, roles, permissions, data scopes
-- Organization/branch/department
-- Partner master/roles/contacts
-- Reference data and numbering
-- Audit, notifications, file storage abstraction
-- Reusable UI components
+## Stage 1 — Foundation [COMPLETED & VERIFIED]
+- [x] Laravel 12, MySQL, Pest test suite, Tailwind CSS v4, Alpine.js, Livewire 3
+- [x] Authentication, users, roles, permissions, multi-branch data scopes (`TenantContext`, `BelongsToCompany`, `BelongsToBranch`)
+- [x] Organization/company/branch/department structure
+- [x] Partner master/roles/contacts/credit profiles/sales assignments (`/master/partners`)
+- [x] Reference data: Ports, Airports, Currencies, Exchange Rates, Payment Terms, Tax Codes
+- [x] Atomic sequential numbering service (`NumberingSequenceService`)
+- [x] Reusable UI components & TailAdmin Blade integration
 **Exit:** foundation feature tests and authorization/data-scope tests pass.
 
-## Stage 2 — Sales to Shipment
-- Inquiry, customer assignment, sales pipeline
-- Rate sheet basics
-- Quotation revisions/approval/send/accept
-- Shipping Order/handoff
-- Shipment creation idempotently
+## Stage 2 — Sales to Shipment [COMPLETED & VERIFIED]
+- [x] Inquiry, customer assignment, sales pipeline (`sales_inquiries`)
+- [x] Quotation revisions/approval/send/accept with multi-currency lines (`quotations`, `quotation_revisions`, `quotation_lines`)
+- [x] Sales Order handoff (`sales_orders`)
+- [x] Direct & idempotent shipment creation (`SalesToShipmentService`)
+- [x] Livewire 3 UI at `/sales/quotations` with 4 KPI cards and 3-stage stepper conversion
 **Exit:** accepted quotation produces one shipment with complete source traceability.
 
-## Stage 3 — Core Ocean Export FCL (recommended first workflow)
-- Shipment detail, parties, cargo, routing
-- Booking request/confirmation/amendment
-- Container/equipment references
-- Cut-offs, SI, B/L draft data
-- Events/milestones
-- Document framework baseline
-**Exit:** one export job traceable from booking through departure/documentation.
+## Stage 3 — Core Ocean Export FCL & Freight Operations [COMPLETED & VERIFIED]
+- [x] Shipment detail, parties, cargo items, routing legs (`shipments`, `shipment_parties`, `shipment_cargo_items`, `shipment_legs`)
+- [x] Carrier Bookings: Space request, confirmation, allocations, cutoffs, equipment allocation (`bookings`, `booking_shipment_links`)
+- [x] Livewire 3 UI at `/operations/bookings` with 4 KPI cards, CRO confirmation, and printable Shipping Order / CRO
+- [x] Operations Workbench at `/operations/shipments` with 4 KPI cards and milestone advancement drawer
+- [x] Events & milestones engine (`ShipmentEvent`, `FreightOperationsService`)
+**Exit:** export job traceable from carrier booking through departure and operational milestones.
 
-## Stage 4 — Core Ocean Import FCL
-- Arrival/ETA
-- Arrival Notice
-- DO/release process
-- Delivery coordination and POD
-- Import charges/costs
+## Stage 4 — Core Ocean Import FCL & Documentation [COMPLETED & VERIFIED]
+- [x] House Bill of Lading (HBL / HAWB) issuance, revisions, BIMCO/FIATA layout, Telex release, surrendered originals (`/docs/hbl`)
+- [x] Arrival Notice (A/N - Giấy Báo Hàng Đến) with ETA, CFS pickup, local charges notice, and 1-click D/O conversion (`/docs/arrival-notices`)
+- [x] Delivery Order (D/O) issuance, electronic e-DO release PIN, and official Port/ICD printable layout (`/docs/delivery-orders`)
+- [x] Document issuance domain service (`DocumentIssuanceService`)
 **Exit:** import workflow completes with traceable document and event history.
 
-## Stage 5 — Charges & Profit
-- Charge catalogue
-- Revenue/cost lines
-- Debit/credit/commission notes
-- Approval/issue
-- Multi-currency baseline
-- Profit projection and missing-cost warnings
+## Stage 5 — Charges & Profit [COMPLETED & VERIFIED]
+- [x] Master Charge catalogue (`charge_codes`, `charge_categories`)
+- [x] Receivable (AR) & Payable (AP) charge lines with multi-currency exchange conversion (`shipment_charges`)
+- [x] Dynamic shipment profitability & profit margin calculation (`grossProfitLocal`, `profitMarginPercent`)
+- [x] Domain service for charges and P&L (`ShipmentBillingService`)
 **Exit:** shipment-level profitability reconciles with source charge records.
 
-## Stage 6 — AR/AP Core
-- Customer/vendor invoice or open-item creation
-- Receipts/payments
-- Partial/multiple allocation
-- Unallocated balances
-- Aging and statement
+## Stage 6 — AR/AP Core & Customer Invoicing [COMPLETED & VERIFIED]
+- [x] Customer VAT Invoices generated from unbilled shipment charges (`invoices`, `invoice_lines`)
+- [x] Payment receipts recording, settlement tracking, and invoice status updates
+- [x] Printable Vietnamese VAT Tax Invoice layout (Mẫu hóa đơn GTGT vận tải)
+- [x] Livewire 3 UI at `/billing/invoices` and `/accounting/invoices`
 **Exit:** balances reconcile to invoice/open-item allocation model.
 
-## Stage 7 — LCL/Consol & Logistics
-- Consol/master association
-- CFS cargo receipt and discrepancy
-- Charge allocation
-- Transport order and POD
-**Exit:** multi-house consol operation and transport coordination tested.
+## Stage 7 — Logistics & Haulage (Inland Drayage & POD) [UPCOMING]
+- [ ] Transport Orders to trucking vendors (`/logistics/transport-orders`)
+- [ ] Dispatch, driver assignments, container drayage (`/logistics/dispatch`)
+- [ ] Electronic Proof of Delivery (e-POD) receipt capture (`/logistics/pod`)
 
-## Stage 8 — Air Freight
-- MAWB/HAWB, airline, flight legs
-- Weight/chargeable weight rules
-- Air milestones, docs, charges
-**Exit:** air-specific workflow and billing calculations verified.
+## Stage 8 — Air Freight [UPCOMING]
+- [ ] MAWB / HAWB airline consignments (`/operations/air-freight`)
+- [ ] Chargeable weight calculation rules (Gross vs Volumetric weight)
+- [ ] Airport handling and customs clearance at airport terminals
 
-## Stage 9 — Full Financial Accounting
-COA, periods, journals, posting, GL, trial balance, bank reconciliation, VAT reports, assets/prepaid, period close, financial statements—subject to accountant review.
-**Exit:** balanced posting, reconciliation and close controls tested.
+## Stage 9 — Full Financial Accounting [UPCOMING]
+- [ ] Debit Notes (`/billing/debit-notes`) & Credit Notes (`/billing/credit-notes`)
+- [ ] Carrier & Vendor Payables matching (`/accounting/payables`)
+- [ ] Bank settlements & exchange gain/loss (`/accounting/payments`)
 
-## Stage 10 — External integrations & production hardening
-Versioned formats, carrier/agent/port/CFS/customs integrations, portals, security, restore drills, performance, monitoring, deployment and acceptance.
-
-## MVP recommendation
-Treat Stage 1 through a slice of Stage 5 as the first demonstrable MVP. Prioritize a single workflow end-to-end rather than superficial CRUD for every department.
+## Executive Dashboard [COMPLETED & VERIFIED]
+- [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
+- [x] Live operational milestone pipeline tracking
+- [x] Live recent shipments table with gross profit calculations

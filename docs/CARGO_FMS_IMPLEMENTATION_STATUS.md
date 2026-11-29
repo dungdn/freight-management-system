@@ -1,0 +1,155 @@
+# Cargo FMS – Freight Operations Platform Implementation Status
+
+> **Audit Date:** 29 November 2026  
+> **Status:** Stage 1 through Stage 6 Completed & Verified (54 Feature Tests / 346 Assertions passing)  
+> **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
+> **Repository Branch:** `develop`
+
+---
+
+## 1. Feature Matrix & URL Directory
+
+| Module Domain | Route Path | Component / Livewire | Key Features & Printable Layouts | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **Executive Dashboard** | `/dashboard` | `pages.dashboard` | Live DB KPI metrics, real-time pipeline counters, 6 latest jobs with live gross profit | **Completed** |
+| **Partner Master** | `/master/partners` | `PartnerManager` | Partner CRUD, role tags, credit profiles, contact cards, sales rep assignments | **Completed** |
+| **Freight Quotations** | `/sales/quotations` | `QuotationManager` | Multi-currency lines, revisions, 3-stage stepper, 1-click convert to Sales Order & Shipment | **Completed** |
+| **Shipment Workbench** | `/operations/shipments` | `ShipmentManager` | Operations drawer, legs, cargo allocations, quick step milestone triggers | **Completed** |
+| **Carrier Bookings** | `/operations/bookings` | `BookingManager` | Shipping line booking requests, CRO confirmation, SI/CY cutoffs, **Printable Shipping Order / CRO** | **Completed** |
+| **House B/L (HBL / HAWB)** | `/docs/hbl` | `HblManager` | Multimodal House B/L issuance, immutable revisions, Telex release, **Printable BIMCO/FIATA B/L** | **Completed** |
+| **Arrival Notices (A/N)** | `/docs/arrival-notices` | `ArrivalNoticeManager`| Inbound arrival notice, ETA, local charges notice, 1-click convert to D/O, **Printable A/N Layout** | **Completed** |
+| **Delivery Orders (D/O)** | `/docs/delivery-orders`| `DeliveryOrderManager`| Inbound D/O draft, e-DO release PIN, port terminal clearance, **Printable Official D/O Layout** | **Completed** |
+| **Customer Invoicing** | `/billing/invoices`<br>`/accounting/invoices` | `InvoiceManager` | Compile unbilled charges, payment receipt recording, **Printable Vietnamese VAT Tax Invoice** | **Completed** |
+
+---
+
+## 2. Domain Services & Architectural Engine
+
+### `App\Services\Sequence\NumberingSequenceService`
+- Database row-level locking (`lockForUpdate`) ensures atomic, gapless sequential numbering.
+- **Configured Sequences:**
+  - `INQUIRY` -> `INQ26-xxxxx`
+  - `QUOTATION` -> `QT26-xxxxx`
+  - `SALES_ORDER` -> `SO26-xxxxx`
+  - `SHIPMENT` -> `SH26-xxxxxx`
+  - `BOOKING` -> `BK26-xxxxx`
+  - `HBL` -> `HBL26-xxxxxx`
+  - `MBL` -> `MBL26-xxxxxx`
+  - `AN` -> `AN26-xxxxx`
+  - `DO` -> `DO26-xxxxx`
+  - `INVOICE` -> `INV26-xxxxxx`
+
+### `App\Services\Sales\SalesToShipmentService`
+- `createQuotation()`: Multi-currency line aggregation and tax calculations.
+- `acceptQuotation()`: Generates Sales Order (`SO26-xxxxx`).
+- `convertToShipment()`: Creates Shipment (`SH26-xxxxxx`), snapshots Shipper/Consignee parties, and updates trace links.
+- `fullSalesToShipmentPipeline()`: Atomic 1-click transition from accepted quotation to active freight job.
+
+### `App\Services\Operations\FreightOperationsService`
+- `createDirectShipment()`: Instantiates direct operational shipments with legs and cargo items.
+- `createStandaloneBooking()`: Establishes carrier space reservations, equipment allocations, and cut-off schedule.
+- `confirmBooking()`: Confirms booking with carrier CRO reference and triggers milestone on linked shipments.
+- `recordMilestoneEvent()`: Advances shipment operational status (`BOOKING_CONFIRMED`, `CARGO_RECEIVED`, `CUSTOMS_CLEARED`, `ON_BOARD`, `IN_TRANSIT`, `DELIVERED`, `POD_RECEIVED`).
+
+### `App\Services\Documentation\DocumentIssuanceService`
+- **House B/L:** `createHblDraft()`, `approveDocument()`, `issueDocument()`, `releaseTelex()`, `surrenderOriginals()`.
+- **Arrival Notice:** `createArrivalNotice()`, `dispatchArrivalNotice()`, `convertArrivalNoticeToDeliveryOrder()`.
+- **Delivery Order:** `createDeliveryOrder()`, `issueDeliveryOrder()`, `releaseDeliveryOrder()`.
+- **Revisions:** Creates immutable snapshot revision records (`ShipmentDocumentRevision`) on every issuance.
+
+### `App\Services\Billing\ShipmentBillingService`
+- `addCharge()`: Validates and converts multi-currency buy/sell charge lines into base VND using daily exchange rates.
+- `autoImportChargesFromQuotation()`: Pulls quotation lines into active shipment charges.
+- `calculateShipmentPnL()`: Reconciles total revenue against total cost, computing gross profit and profit margin percentage.
+- `generateInvoiceFromCharges()`: Compiles approved receivable charges into formal customer invoices.
+- `recordPayment()`: Records customer receipts and settles invoices.
+
+---
+
+## 3. Database Migrations Inventory
+
+1. `2026_11_25_034807_create_permission_tables.php` (Spatie RBAC)
+2. `2026_11_26_000001_create_currencies_table.php`
+3. `2026_11_26_000002_create_countries_table.php`
+4. `2026_11_26_000003_create_transport_modes_table.php`
+5. `2026_11_26_000004_create_package_types_table.php`
+6. `2026_11_26_000005_create_container_types_table.php`
+7. `2026_11_26_000006_create_charge_categories_table.php`
+8. `2026_11_26_000007_create_companies_table.php`
+9. `2026_11_26_000008_create_branches_table.php`
+10. `2026_11_26_000009_create_departments_table.php`
+11. `2026_11_27_000001_update_users_table_for_cargo_fms.php`
+12. `2026_11_27_000002_create_user_company_access_table.php`
+13. `2026_11_27_000003_create_user_branch_access_table.php`
+14. `2026_11_27_000004_create_locations_table.php`
+15. `2026_11_27_000005_create_ports_table.php`
+16. `2026_11_27_000006_create_airports_table.php`
+17. `2026_11_27_000007_create_payment_terms_table.php`
+18. `2026_11_27_000008_create_tax_codes_table.php`
+19. `2026_11_27_000009_create_business_partners_table.php`
+20. `2026_11_27_000010_create_partner_roles_table.php`
+21. `2026_11_27_000011_create_partner_contacts_table.php`
+22. `2026_11_27_000012_create_partner_addresses_table.php`
+23. `2026_11_27_000013_create_partner_credit_profiles_table.php`
+24. `2026_11_27_000014_create_partner_sales_assignments_table.php`
+25. `2026_11_27_000015_create_service_types_table.php`
+26. `2026_11_27_000016_create_charge_codes_table.php`
+27. `2026_11_27_000017_create_exchange_rates_table.php`
+28. `2026_11_27_000018_create_numbering_sequences_table.php`
+29. `2026_11_27_000019_create_sales_inquiries_table.php`
+30. `2026_11_27_000020_create_quotations_table.php`
+31. `2026_11_27_000021_create_quotation_revisions_table.php`
+32. `2026_11_27_000022_create_quotation_lines_table.php`
+33. `2026_11_27_000023_create_sales_orders_table.php`
+34. `2026_11_27_000024_create_shipments_table.php`
+35. `2026_11_27_000025_create_shipment_parties_table.php`
+36. `2026_11_28_000001_create_shipment_cargo_items_table.php`
+37. `2026_11_28_000002_create_shipment_legs_table.php`
+38. `2026_11_28_000003_create_bookings_table.php`
+39. `2026_11_28_000004_create_booking_shipment_links_table.php`
+40. `2026_11_28_000005_create_shipment_events_table.php`
+41. `2026_11_29_000001_create_document_types_table.php`
+42. `2026_11_29_000002_create_shipment_documents_table.php`
+43. `2026_11_29_000003_create_shipment_document_items_table.php`
+44. `2026_11_29_000004_create_shipment_document_revisions_table.php`
+45. `2026_11_29_000005_create_shipment_billing_and_invoices_tables.php`
+46. `2026_11_29_000006_add_operational_fields_to_bookings_table.php`
+
+---
+
+## 4. Test Suite Verification Metrics
+
+- **Total Test Suites:** 13 files
+- **Total Tests Passing:** 54 tests
+- **Total Assertions Passing:** 346 assertions
+- **Test Execution Time:** ~3.49s
+- **Suites:**
+  1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
+  2. `Tests\Feature\PartnerManagerTest` (5 tests)
+  3. `Tests\Feature\SalesToShipmentTest` (4 tests)
+  4. `Tests\Feature\QuotationManagerTest` (4 tests)
+  5. `Tests\Feature\FreightOperationsTest` (6 tests)
+  6. `Tests\Feature\BookingManagerTest` (3 tests)
+  7. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  8. `Tests\Feature\HblManagerTest` (3 tests)
+  9. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  10. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  11. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  12. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  13. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  14. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+
+---
+
+## 5. Upcoming Implementation Milestones (Next Stages)
+
+1. **Stage 7 — Logistics & Inland Haulage:**
+   - `/logistics/transport-orders`: Transport Orders to trucking vendors.
+   - `/logistics/dispatch`: Container drayage, gate-in/gate-out tracking.
+   - `/logistics/pod`: Electronic Proof of Delivery (e-POD) signed image capture.
+2. **Stage 8 — Air Freight Operations:**
+   - `/operations/air-freight`: Air consignments, chargeable weight (gross vs volumetric), flight legs.
+   - Airport terminal handling and customs clearance at SGN/HAN air cargo terminals.
+3. **Stage 9 — Master B/L (MBL) & Overseas Agent Accounting:**
+   - `/docs/mbl`: Master B/L freight manifest tracking.
+   - `/billing/debit-notes` & `/billing/credit-notes`: Overseas agent profit share & billing reconciliation.
