@@ -97,6 +97,10 @@ return [
         'title' => 'Customer Invoices & AR Ledger | Cargo FMS',
         'description' => 'Commercial freight invoicing, charge compilation, VAT calculations, and receivables management.',
     ],
+    '/docs/arrival-notices' => [
+        'title' => 'Arrival Notices (A/N - Giấy Báo Hàng Đến) | Cargo FMS',
+        'description' => 'Dispatch automated Arrival Notices with vessel schedule, cargo particulars, and import charge breakdowns.',
+    ],
     '/docs/delivery-orders' => [
         'title' => 'Delivery Orders (D/O - Lệnh Giao Hàng) | Cargo FMS',
         'description' => 'Issue official import Delivery Orders and release electronic e-DO for port/terminal cargo collection.',

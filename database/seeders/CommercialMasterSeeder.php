@@ -154,6 +154,7 @@ class CommercialMasterSeeder extends Seeder
             ['document_type' => 'CREDIT_NOTE', 'prefix' => 'CN26-', 'padding' => 5],
             ['document_type' => 'INVOICE', 'prefix' => 'INV26-', 'padding' => 6],
             ['document_type' => 'DO', 'prefix' => 'DO26-', 'padding' => 5],
+            ['document_type' => 'AN', 'prefix' => 'AN26-', 'padding' => 5],
         ];
 
         foreach ($docTypes as $dt) {

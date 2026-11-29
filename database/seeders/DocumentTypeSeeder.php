@@ -57,7 +57,7 @@ class DocumentTypeSeeder extends Seeder
                 'code' => 'AN',
                 'name' => 'Arrival Notice',
                 'category' => 'COMMON',
-                'numbering_sequence_type' => null,
+                'numbering_sequence_type' => 'AN',
                 'is_transport_document' => false,
                 'sort_order' => 6,
             ],

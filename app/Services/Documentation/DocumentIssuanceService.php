@@ -399,4 +399,188 @@ class DocumentIssuanceService
             return $doc;
         });
     }
+
+    /**
+     * Create an Arrival Notice (A/N - Giấy Báo Hàng Đến) draft for incoming shipments.
+     */
+    public function createArrivalNotice(int|Shipment $shipment, array $overrides = []): ShipmentDocument
+    {
+        $sh = $shipment instanceof Shipment ? $shipment : Shipment::findOrFail($shipment);
+        $sh->load(['customer', 'parties.partner', 'cargoItems', 'originLocation', 'destinationLocation', 'carrier']);
+
+        $docType = DocumentType::where('code', 'AN')->firstOrFail();
+        $existing = ShipmentDocument::where('shipment_id', $sh->id)
+            ->where('document_type_id', $docType->id)
+            ->first();
+
+        if ($existing && $existing->status === 'DRAFT') {
+            return $existing->load('items');
+        }
+
+        return DB::transaction(function () use ($sh, $docType, $overrides) {
+            $companyId = $sh->company_id;
+            $branchId = $sh->branch_id;
+
+            $anNumber = $this->sequenceService->generate('AN', $branchId, $companyId);
+
+            $shipperParty = $sh->parties->firstWhere('party_role', 'SHIPPER');
+            $consigneeParty = $sh->parties->firstWhere('party_role', 'CONSIGNEE');
+            $notifyParty = $sh->parties->firstWhere('party_role', 'NOTIFY_PARTY');
+
+            $consigneeName = $overrides['consignee_name'] ?? ($consigneeParty?->name_snapshot ?? $sh->customer?->legal_name ?? 'CONSIGNEE / CARGO RECEIVER');
+            $consigneeAddress = $overrides['consignee_address'] ?? ($consigneeParty?->address_snapshot ?? 'HO CHI MINH CITY / HAI PHONG, VIETNAM');
+
+            $shipperName = $overrides['shipper_name'] ?? ($shipperParty?->name_snapshot ?? 'OVERSEAS SHIPPER / SUPPLIER');
+            $shipperAddress = $overrides['shipper_address'] ?? ($shipperParty?->address_snapshot ?? null);
+
+            $notifyName = $overrides['notify_party_name'] ?? ($notifyParty?->name_snapshot ?? 'SAME AS CONSIGNEE');
+            $notifyAddress = $overrides['notify_party_address'] ?? ($notifyParty?->address_snapshot ?? null);
+
+            $estimatedArrival = $overrides['arrival_date'] ?? ($sh->eta?->toDateString() ?? $sh->actual_arrival?->toDateString() ?? now()->addDays(2)->toDateString());
+            $freeTimeDays = $overrides['free_time_days'] ?? 7;
+            $cfsWarehouse = $overrides['cfs_warehouse'] ?? ($sh->destinationLocation?->name ?? 'CAT LAI PORT / ICD TRANSIMEX');
+
+            $defaultRemarks = "THÔNG BÁO HÀNG ĐẾN (ARRIVAL NOTICE) & HƯỚNG DẪN NHẬN LỆNH GIAO HÀNG (D/O):\n" .
+                "1. Tàu/Chuyến: " . ($sh->vessel_name ?? 'TBD') . " " . ($sh->voyage_no ?? '') . " dự kiến cập cảng: " . \Carbon\Carbon::parse($estimatedArrival)->format('d/m/Y') . ".\n" .
+                "2. Kho CFS / Bãi dỡ cont: {$cfsWarehouse}.\n" .
+                "3. Thời gian miễn phí lưu bãi/cont (Free time): {$freeTimeDays} ngày kể từ ngày dỡ hàng.\n" .
+                "4. Đề nghị Quý khách mang theo: Giấy giới thiệu, CCCD, Vận đơn gốc (nếu B/L gốc) hoặc xác nhận Telex, và hoàn tất thanh toán cước & phí địa phương để nhận D/O.\n" .
+                "5. Tài khoản thanh toán: VIETCOMBANK - STK: 0071001234567 - CTK: CARGO FMS LOGISTICS VIETNAM.";
+
+            $document = ShipmentDocument::create([
+                'company_id' => $companyId,
+                'branch_id' => $branchId,
+                'shipment_id' => $sh->id,
+                'document_type_id' => $docType->id,
+                'document_number' => $anNumber,
+                'status' => 'DRAFT',
+                'release_type' => 'ORIGINAL',
+                'shipper_name' => $shipperName,
+                'shipper_address' => $shipperAddress,
+                'consignee_name' => $consigneeName,
+                'consignee_address' => $consigneeAddress,
+                'notify_party_name' => $notifyName,
+                'notify_party_address' => $notifyAddress,
+                'vessel_name' => $overrides['vessel_name'] ?? ($sh->vessel_name ?? 'VESSEL TBD'),
+                'voyage_no' => $overrides['voyage_no'] ?? ($sh->voyage_no ?? 'V.01'),
+                'port_of_loading' => $overrides['port_of_loading'] ?? ($sh->originLocation?->name ?? 'PORT OF LOADING'),
+                'port_of_discharge' => $overrides['port_of_discharge'] ?? ($sh->destinationLocation?->name ?? 'CAT LAI PORT, HO CHI MINH CITY'),
+                'place_of_receipt' => $overrides['place_of_receipt'] ?? ($sh->originLocation?->name ?? 'ORIGIN CFS'),
+                'place_of_delivery' => $overrides['place_of_delivery'] ?? $cfsWarehouse,
+                'freight_term' => $overrides['freight_term'] ?? ($sh->direction === 'INBOUND' ? 'COLLECT' : 'PREPAID'),
+                'freight_payable_at' => $overrides['freight_payable_at'] ?? 'HO CHI MINH CITY',
+                'number_of_original_bl' => 1,
+                'issue_place' => $overrides['issue_place'] ?? 'HO CHI MINH CITY, VIETNAM',
+                'issue_date' => $overrides['issue_date'] ?? now()->toDateString(),
+                'shipped_on_board_date' => $estimatedArrival,
+                'remarks' => $overrides['remarks'] ?? $defaultRemarks,
+                'clauses' => $overrides['clauses'] ?? 'Mọi chi phí phát sinh do chậm trễ nhận hàng/trả cont rỗng do người nhận hàng chi trả theo biểu phí hiện hành.',
+                'created_by' => auth()->id(),
+            ]);
+
+            // Copy cargo items to document items
+            if ($sh->cargoItems->isNotEmpty()) {
+                foreach ($sh->cargoItems as $item) {
+                    ShipmentDocumentItem::create([
+                        'shipment_document_id' => $document->id,
+                        'container_number' => $item->container_number,
+                        'seal_number' => $item->seal_number,
+                        'package_type' => $item->package_type_code ?? 'PACKAGES',
+                        'package_count' => $item->package_count,
+                        'description_of_goods' => $item->description,
+                        'marks_and_numbers' => $item->marks_and_numbers ?? 'AS PER B/L',
+                        'gross_weight_kg' => $item->gross_weight_kg ?? 0,
+                        'measurement_cbm' => $item->volume_cbm ?? 0,
+                    ]);
+                }
+            } else {
+                ShipmentDocumentItem::create([
+                    'shipment_document_id' => $document->id,
+                    'container_number' => 'MSKU9012345',
+                    'seal_number' => 'ML88123',
+                    'package_type' => 'CARTONS',
+                    'package_count' => 50,
+                    'description_of_goods' => 'COMMERCIAL IMPORT CONSIGNMENT',
+                    'marks_and_numbers' => 'N/M',
+                    'gross_weight_kg' => 3200,
+                    'measurement_cbm' => 16.8,
+                ]);
+            }
+
+            return $document->load('items');
+        });
+    }
+
+    /**
+     * Dispatch / Issue Arrival Notice to Consignee.
+     */
+    public function dispatchArrivalNotice(int|ShipmentDocument $document): ShipmentDocument
+    {
+        $doc = $document instanceof ShipmentDocument ? $document : ShipmentDocument::findOrFail($document);
+        $doc->load(['items', 'shipment']);
+
+        return DB::transaction(function () use ($doc) {
+            $nextRev = (int) $doc->revisions()->max('revision_number') + 1;
+
+            $snapshot = array_merge($doc->toArray(), [
+                'items' => $doc->items->toArray(),
+                'dispatched_at' => now()->toIso8601String(),
+                'dispatched_by' => auth()->user()?->name ?? 'System Inbound Clerk',
+            ]);
+
+            ShipmentDocumentRevision::create([
+                'shipment_document_id' => $doc->id,
+                'revision_number' => $nextRev,
+                'document_snapshot' => $snapshot,
+                'status' => 'ISSUED',
+                'change_summary' => "Dispatched Arrival Notice #{$doc->document_number} to Consignee",
+                'created_by' => auth()->id(),
+            ]);
+
+            $doc->update([
+                'status' => 'ISSUED',
+                'issue_date' => $doc->issue_date ?? now()->toDateString(),
+            ]);
+
+            $this->operationsService->recordMilestoneEvent(
+                $doc->shipment,
+                'AN_SENT',
+                "Arrival Notice #{$doc->document_number} dispatched to Consignee ({$doc->consignee_name})."
+            );
+
+            return $doc;
+        });
+    }
+
+    /**
+     * Seamlessly convert / generate a Delivery Order from an Arrival Notice.
+     */
+    public function convertArrivalNoticeToDeliveryOrder(int|ShipmentDocument $document, array $overrides = []): ShipmentDocument
+    {
+        $anDoc = $document instanceof ShipmentDocument ? $document : ShipmentDocument::findOrFail($document);
+        $anDoc->load(['shipment', 'items']);
+
+        return DB::transaction(function () use ($anDoc, $overrides) {
+            $doOverrides = array_merge([
+                'consignee_name' => $anDoc->consignee_name,
+                'consignee_address' => $anDoc->consignee_address,
+                'shipper_name' => $anDoc->shipper_name,
+                'vessel_name' => $anDoc->vessel_name,
+                'voyage_no' => $anDoc->voyage_no,
+                'port_of_loading' => $anDoc->port_of_loading,
+                'port_of_discharge' => $anDoc->port_of_discharge,
+                'place_of_delivery' => $anDoc->place_of_delivery,
+                'arrival_date' => $anDoc->shipped_on_board_date,
+            ], $overrides);
+
+            $deliveryOrder = $this->createDeliveryOrder($anDoc->shipment, $doOverrides);
+
+            // Update A/N remarks to link the generated D/O
+            $anDoc->update([
+                'remarks' => trim(($anDoc->remarks ?? '') . "\n[CONVERTED TO D/O: #{$deliveryOrder->document_number} AT " . now()->toDateTimeString() . "]"),
+            ]);
+
+            return $deliveryOrder;
+        });
+    }
 }
