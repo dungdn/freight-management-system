@@ -109,4 +109,8 @@ return [
         'title' => 'Delivery Orders (D/O - Lệnh Giao Hàng) | Cargo FMS',
         'description' => 'Issue official import Delivery Orders and release electronic e-DO for port/terminal cargo collection.',
     ],
+    '/logistics/transport-orders' => [
+        'title' => 'Transport Orders (Lệnh Điều Xe & POD) | Cargo FMS',
+        'description' => 'Manage domestic container drayage, trucking dispatch orders, driver assignments, and Proof of Delivery (POD).',
+    ],
 ];

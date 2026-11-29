@@ -19,6 +19,7 @@
 | **House B/L (HBL / HAWB)** | `/docs/hbl` | `HblManager` | Multimodal House B/L issuance, immutable revisions, Telex release, **Printable BIMCO/FIATA B/L** | **Completed** |
 | **Arrival Notices (A/N)** | `/docs/arrival-notices` | `ArrivalNoticeManager`| Inbound arrival notice, ETA, local charges notice, 1-click convert to D/O, **Printable A/N Layout** | **Completed** |
 | **Delivery Orders (D/O)** | `/docs/delivery-orders`| `DeliveryOrderManager`| Inbound D/O draft, e-DO release PIN, port terminal clearance, **Printable Official D/O Layout** | **Completed** |
+| **Transport Orders (POD)**| `/logistics/transport-orders`| `TransportOrderManager`| Trucking dispatch, driver assignments, route stops, **Printable Transport Slip & POD** | **Completed** |
 | **Customer Invoicing** | `/billing/invoices`<br>`/accounting/invoices` | `InvoiceManager` | Compile unbilled charges, payment receipt recording, **Printable Vietnamese VAT Tax Invoice** | **Completed** |
 
 ---
@@ -37,6 +38,7 @@
   - `MBL` -> `MBL26-xxxxxx`
   - `AN` -> `AN26-xxxxx`
   - `DO` -> `DO26-xxxxx`
+  - `TRANSPORT_ORDER` -> `TO26-xxxxx`
   - `INVOICE` -> `INV26-xxxxxx`
 
 ### `App\Services\Sales\SalesToShipmentService`
@@ -49,6 +51,9 @@
 - `createDirectShipment()`: Instantiates direct operational shipments with legs and cargo items.
 - `createStandaloneBooking()`: Establishes carrier space reservations, equipment allocations, and cut-off schedule.
 - `confirmBooking()`: Confirms booking with carrier CRO reference and triggers milestone on linked shipments.
+- `createTransportOrder()`: Generates domestic haulage dispatch orders (`TO26-xxxxx`).
+- `dispatchTransportOrder()`: Assigns driver and truck, transitions status to `DISPATCHED`, logs milestone `CARGO_DISPATCHED`.
+- `completeProofOfDelivery()`: Completes Proof of Delivery (POD), generates e-POD reference, logs milestone `POD_RECEIVED`.
 - `recordMilestoneEvent()`: Advances shipment operational status (`BOOKING_CONFIRMED`, `CARGO_RECEIVED`, `CUSTOMS_CLEARED`, `ON_BOARD`, `IN_TRANSIT`, `DELIVERED`, `POD_RECEIVED`).
 
 ### `App\Services\Documentation\DocumentIssuanceService`
@@ -114,15 +119,16 @@
 44. `2026_11_29_000004_create_shipment_document_revisions_table.php`
 45. `2026_11_29_000005_create_shipment_billing_and_invoices_tables.php`
 46. `2026_11_29_000006_add_operational_fields_to_bookings_table.php`
+47. `2026_11_29_000007_create_transport_orders_table.php`
 
 ---
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 13 files
-- **Total Tests Passing:** 54 tests
-- **Total Assertions Passing:** 346 assertions
-- **Test Execution Time:** ~3.49s
+- **Total Test Suites:** 14 files
+- **Total Tests Passing:** 57 tests
+- **Total Assertions Passing:** 384 assertions
+- **Test Execution Time:** ~3.88s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -130,26 +136,23 @@
   4. `Tests\Feature\QuotationManagerTest` (4 tests)
   5. `Tests\Feature\FreightOperationsTest` (6 tests)
   6. `Tests\Feature\BookingManagerTest` (3 tests)
-  7. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  8. `Tests\Feature\HblManagerTest` (3 tests)
-  9. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  10. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  11. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  12. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  13. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  14. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  7. `Tests\Feature\TransportOrderTest` (3 tests)
+  8. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  9. `Tests\Feature\HblManagerTest` (3 tests)
+  10. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  11. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  12. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  13. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  14. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  15. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 7 — Logistics & Inland Haulage:**
-   - `/logistics/transport-orders`: Transport Orders to trucking vendors.
-   - `/logistics/dispatch`: Container drayage, gate-in/gate-out tracking.
-   - `/logistics/pod`: Electronic Proof of Delivery (e-POD) signed image capture.
-2. **Stage 8 — Air Freight Operations:**
+1. **Stage 8 — Air Freight Operations:**
    - `/operations/air-freight`: Air consignments, chargeable weight (gross vs volumetric), flight legs.
    - Airport terminal handling and customs clearance at SGN/HAN air cargo terminals.
-3. **Stage 9 — Master B/L (MBL) & Overseas Agent Accounting:**
+2. **Stage 9 — Master B/L (MBL) & Overseas Agent Accounting:**
    - `/docs/mbl`: Master B/L freight manifest tracking.
    - `/billing/debit-notes` & `/billing/credit-notes`: Overseas agent profit share & billing reconciliation.

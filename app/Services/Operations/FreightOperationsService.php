@@ -9,6 +9,7 @@ use App\Models\ShipmentCargoItem;
 use App\Models\ShipmentEvent;
 use App\Models\ShipmentLeg;
 use App\Models\ShipmentParty;
+use App\Models\TransportOrder;
 use App\Services\Sequence\NumberingSequenceService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
@@ -347,6 +348,123 @@ class FreightOperationsService
             }
 
             return $bk->load(['carrier', 'shipments']);
+        });
+    }
+
+    /**
+     * Create a domestic Transport Order (Lệnh Điều Xe / Kéo Cont).
+     */
+    public function createTransportOrder(array $data): TransportOrder
+    {
+        $companyId = $data['company_id'] ?? TenantContext::getCompanyId();
+        $branchId = $data['branch_id'] ?? TenantContext::getBranchId();
+
+        if (!$companyId) {
+            throw new InvalidArgumentException('Company context is required to create a transport order.');
+        }
+
+        return DB::transaction(function () use ($data, $companyId, $branchId) {
+            $orderNumber = $this->sequenceService->generate('TRANSPORT_ORDER', $branchId, $companyId);
+
+            $order = TransportOrder::create([
+                'company_id' => $companyId,
+                'branch_id' => $branchId,
+                'order_number' => $orderNumber,
+                'shipment_id' => $data['shipment_id'] ?? null,
+                'transporter_partner_id' => $data['transporter_partner_id'] ?? null,
+                'status' => $data['status'] ?? 'PLANNED',
+                'transport_type' => $data['transport_type'] ?? 'CONTAINER_DRAYAGE',
+                'vehicle_plate' => $data['vehicle_plate'] ?? null,
+                'trailer_plate' => $data['trailer_plate'] ?? null,
+                'driver_name' => $data['driver_name'] ?? null,
+                'driver_phone' => $data['driver_phone'] ?? null,
+                'driver_license_no' => $data['driver_license_no'] ?? null,
+                'container_number' => $data['container_number'] ?? null,
+                'seal_number' => $data['seal_number'] ?? null,
+                'equipment_type' => $data['equipment_type'] ?? '40HC',
+                'cargo_weight_kg' => $data['cargo_weight_kg'] ?? 0,
+                'pickup_location_id' => $data['pickup_location_id'] ?? null,
+                'pickup_address' => $data['pickup_address'] ?? 'CAT LAI PORT / TERMINAL',
+                'pickup_time' => !empty($data['pickup_time']) ? \Carbon\Carbon::parse($data['pickup_time']) : null,
+                'delivery_location_id' => $data['delivery_location_id'] ?? null,
+                'delivery_address' => $data['delivery_address'] ?? 'CUSTOMER FACTORY / WAREHOUSE',
+                'delivery_time' => !empty($data['delivery_time']) ? \Carbon\Carbon::parse($data['delivery_time']) : null,
+                'special_instructions' => $data['special_instructions'] ?? null,
+                'created_by' => auth()->id(),
+            ]);
+
+            return $order->load(['shipment', 'transporter', 'pickupLocation', 'deliveryLocation']);
+        });
+    }
+
+    /**
+     * Dispatch Transport Order to driver & trucking vendor.
+     */
+    public function dispatchTransportOrder(int|TransportOrder $order, array $driverData = []): TransportOrder
+    {
+        $to = $order instanceof TransportOrder ? $order : TransportOrder::findOrFail($order);
+
+        return DB::transaction(function () use ($to, $driverData) {
+            $updates = [
+                'status' => 'DISPATCHED',
+                'actual_pickup_at' => $to->actual_pickup_at ?? now(),
+            ];
+
+            if (!empty($driverData['vehicle_plate'])) {
+                $updates['vehicle_plate'] = $driverData['vehicle_plate'];
+            }
+            if (!empty($driverData['trailer_plate'])) {
+                $updates['trailer_plate'] = $driverData['trailer_plate'];
+            }
+            if (!empty($driverData['driver_name'])) {
+                $updates['driver_name'] = $driverData['driver_name'];
+            }
+            if (!empty($driverData['driver_phone'])) {
+                $updates['driver_phone'] = $driverData['driver_phone'];
+            }
+
+            $to->update($updates);
+
+            if ($to->shipment) {
+                $this->recordMilestoneEvent(
+                    $to->shipment,
+                    'CARGO_DISPATCHED',
+                    "Transport Order #{$to->order_number} dispatched on truck {$to->vehicle_plate} (Driver: {$to->driver_name})"
+                );
+            }
+
+            return $to->load(['shipment', 'transporter']);
+        });
+    }
+
+    /**
+     * Complete Proof of Delivery (POD) upon cargo handover.
+     */
+    public function completeProofOfDelivery(int|TransportOrder $order, array $podData): TransportOrder
+    {
+        $to = $order instanceof TransportOrder ? $order : TransportOrder::findOrFail($order);
+
+        return DB::transaction(function () use ($to, $podData) {
+            $podRef = $podData['pod_document_reference'] ?? ('EPOD-' . strtoupper(substr(md5(uniqid((string) mt_rand(), true)), 0, 8)));
+
+            $to->update([
+                'status' => 'DELIVERED',
+                'actual_delivery_at' => !empty($podData['actual_delivery_at']) ? \Carbon\Carbon::parse($podData['actual_delivery_at']) : now(),
+                'pod_signed_by' => $podData['pod_signed_by'] ?? 'Warehouse Receiving Lead',
+                'pod_signed_at' => now(),
+                'pod_document_reference' => $podRef,
+                'pod_remarks' => $podData['pod_remarks'] ?? 'Received in good condition, seal intact.',
+            ]);
+
+            if ($to->shipment) {
+                $this->recordMilestoneEvent(
+                    $to->shipment,
+                    'POD_RECEIVED',
+                    "Cargo safely delivered. POD signed by {$to->pod_signed_by} (Ref: {$podRef})."
+                );
+            }
+
+            return $to->load(['shipment', 'transporter']);
         });
     }
 }

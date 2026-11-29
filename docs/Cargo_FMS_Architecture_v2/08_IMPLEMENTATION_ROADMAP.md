@@ -51,10 +51,11 @@
 - [x] Livewire 3 UI at `/billing/invoices` and `/accounting/invoices`
 **Exit:** balances reconcile to invoice/open-item allocation model.
 
-## Stage 7 — Logistics & Haulage (Inland Drayage & POD) [UPCOMING]
-- [ ] Transport Orders to trucking vendors (`/logistics/transport-orders`)
-- [ ] Dispatch, driver assignments, container drayage (`/logistics/dispatch`)
-- [ ] Electronic Proof of Delivery (e-POD) receipt capture (`/logistics/pod`)
+## Stage 7 — Logistics & Haulage (Inland Drayage & POD) [COMPLETED & VERIFIED]
+- [x] Transport Orders to trucking vendors (`transport_orders`, `/logistics/transport-orders`)
+- [x] Driver & vehicle assignment, container drayage dispatch
+- [x] Electronic Proof of Delivery (e-POD) receipt capture and milestone logging (`POD_RECEIVED`)
+- [x] Official printable Domestic Transport Order & Dispatch Slip (Lệnh Điều Xe & POD)
 
 ## Stage 8 — Air Freight [UPCOMING]
 - [ ] MAWB / HAWB airline consignments (`/operations/air-freight`)

@@ -53,7 +53,7 @@ Route::prefix('docs')->name('docs.')->group(function () use ($fmsModule) {
 
 // Logistics & Haulage
 Route::prefix('logistics')->name('logistics.')->group(function () use ($fmsModule) {
-    Route::get('/transport-orders', $fmsModule('Transport Orders', 'Issue haulage orders to domestic trucking vendors and inland depots.', ['numbering_sequences', 'business_partners', 'locations']))->name('transport-orders');
+    Route::get('/transport-orders', fn () => view('pages.logistics.transport-orders.index', ['title' => 'Transport Orders (Lệnh Điều Xe & POD)']))->name('transport-orders');
     Route::get('/dispatch', $fmsModule('Dispatch & Trucking', 'Container drayage dispatch, driver coordination, and gate-in/gate-out tracking.', ['business_partners', 'container_types']))->name('dispatch');
     Route::get('/pod', $fmsModule('Proof of Delivery (POD)', 'Capture signed delivery receipts, e-POD images, and recipient confirmation.', ['business_partners', 'locations']))->name('pod');
 });
