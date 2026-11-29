@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 29 November 2026  
-> **Status:** Stage 1 through Stage 11 (Job Closing & Advanced Financial Reconciliation) Completed & Verified (93 Feature Tests / 594 Assertions passing)  
+> **Status:** Stage 1 through Stage 12 (Global Cargo Tracking, Trace API & Customer SOA) Completed & Verified (99 Feature Tests / 622 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -19,6 +19,7 @@
 | **Air Freight Operations** | `/operations/air-freight` | `AirFreightManager` | Air consignments, IATA volumetric/chargeable weight live calculator, flight dispatch, **Printable IATA Air Cargo Manifest & Flight Slip** | **Completed** |
 | **Ocean Import & DEM/DET** | `/operations/ocean-import` | `ContainerOperationsManager` | Container tracking, discharge ATA, Gate-out, DEM/DET overdue penalty calculations, empty return depot, **Printable Equipment Interchange Receipt (EIR)** | **Completed** |
 | **Job Closing & PnL** | `/operations/job-closing` | `JobClosingManager` | 2-step shipment closing: Operational Close (lock legs/cargo) & Financial Close (unbilled audit, lock PnL), **Printable Job P&L Statement (Bản Quyết Toán Lô Hàng)** | **Completed** |
+| **Cargo Tracking & SOA** | `/operations/tracking`<br>`/api/trace/{shipmentNumber}` | `GlobalTrackingManager` | Multi-modal container/BL/vessel search, chronological milestone trace timeline, public Trace API, Customer Statement of Account (SOA), **Printable Trace Status Slip & SOA Statement** | **Completed** |
 | **House B/L (HBL / HAWB)** | `/docs/hbl` | `HblManager` | Multimodal House B/L issuance, immutable revisions, Telex release, **Printable BIMCO/FIATA B/L** | **Completed** |
 | **Master B/L (MBL / MAWB)** | `/docs/mbl` | `MblManager` | Carrier Master B/L tracking, SI confirmation, **Printable Ocean Master B/L & Consolidation Manifest** | **Completed** |
 | **Arrival Notices (A/N)** | `/docs/arrival-notices` | `ArrivalNoticeManager`| Inbound arrival notice, ETA, local charges notice, 1-click convert to D/O, **Printable A/N Layout** | **Completed** |
@@ -93,6 +94,11 @@
 - `createPaymentVoucher()`: Cash and bank receipts/disbursements (`RC26-xxxxx`, `PAY26-xxxxx`), multi-invoice allocations, and FX exchange gain/loss calculation.
 - `recordPayment()`: Records customer/agent receipts and settles notes and invoices.
 
+### `App\Services\Operations\CargoTrackingService`
+- `search(string $keyword)`: Multi-criteria real-time search across container numbers, Master B/Ls, House B/Ls, booking references, vessel/voyage numbers, flight numbers, and job numbers.
+- `getTraceTimeline(Shipment $shipment)`: Combines operational shipment milestones, transit routing legs, and container tracking status (discharge ATA, gate-out, empty return, DEM/DET days) into a chronological trace timeline.
+- `generateCustomerStatement(BusinessPartner $customer)`: Compiles Customer Statement of Account (SOA), aggregating all customer invoices and debit notes, calculating total invoiced, total paid, and overdue balances.
+
 ---
 
 ## 3. Database Migrations Inventory
@@ -153,10 +159,10 @@
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 21 files
-- **Total Tests Passing:** 93 tests
-- **Total Assertions Passing:** 594 assertions
-- **Test Execution Time:** ~5.85s
+- **Total Test Suites:** 22 files
+- **Total Tests Passing:** 99 tests
+- **Total Assertions Passing:** 622 assertions
+- **Test Execution Time:** ~6.98s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -167,23 +173,24 @@
   7. `Tests\Feature\AirFreightManagerTest` (5 tests)
   8. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
   9. `Tests\Feature\JobClosingManagerTest` (5 tests)
-  10. `Tests\Feature\TransportOrderTest` (3 tests)
-  11. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  12. `Tests\Feature\HblManagerTest` (3 tests)
-  13. `Tests\Feature\MblManagerTest` (5 tests)
-  14. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  15. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  16. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  17. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  18. `Tests\Feature\AgentNoteManagerTest` (6 tests)
-  19. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
-  20. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
-  21. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  22. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  10. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
+  11. `Tests\Feature\TransportOrderTest` (3 tests)
+  12. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  13. `Tests\Feature\HblManagerTest` (3 tests)
+  14. `Tests\Feature\MblManagerTest` (5 tests)
+  15. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  16. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  17. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  18. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  19. `Tests\Feature\AgentNoteManagerTest` (6 tests)
+  20. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
+  21. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
+  22. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  23. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 12 — Global Search, Trace API & Executive BI Reports:**
-   - Multi-mode container & B/L tracking search, customer statement generation, and Excel/PDF operations export.
+1. **Stage 13 — Customer Portal, EDI Integrations & Advanced Executive BI Analytics:**
+   - External Shipper/Consignee tracking portal, EDI manifest exchanges (Customs VNACCS/EDIFACT), and deep multi-branch financial P&L reporting.

@@ -84,6 +84,15 @@
 - [x] Official printable Job Closing Profitability Statement (Bản Quyết Toán Lãi Lỗ Lô Hàng)
 - [x] Livewire 3 UI at `/operations/job-closing` with 4 KPI cards and audit inspection drawer
 
+## Stage 12 — Global Cargo Tracking, Trace API & Customer Statement of Account (SOA) [COMPLETED & VERIFIED]
+- [x] Multi-criteria cargo search engine (Container number, Master B/L, House B/L, Booking ref, Vessel/Voyage, Flight No, Shipment No)
+- [x] Chronological trace timeline combining operational shipment milestones, voyage routing, and container DEM/DET status
+- [x] Public & internal REST Trace API (`GET /api/trace/{shipmentNumber}`) returning structured JSON tracking payload
+- [x] Customer Statement of Account (SOA) report aggregating all customer invoices and debit notes with total billed, total paid, and overdue outstanding balances
+- [x] Official printable Cargo Tracking & Trace Status Slip (Phiếu Tra Cứu Tiến Độ Lô Hàng)
+- [x] Official printable Customer Statement of Account / SOA Report (Bảng Kê Đối Chiếu Công Nợ Khách Hàng)
+- [x] Livewire 3 UI at `/operations/tracking` with tabs for Global Trace and Customer SOA
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking

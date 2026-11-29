@@ -101,6 +101,10 @@ return [
         'title' => 'Job Closing & Financial Reconciliation | Cargo FMS',
         'description' => '2-step shipment closing: operational closing (lock cargo and legs) and financial closing (lock PnL, unbilled charge audit, and margin statement).',
     ],
+    '/operations/tracking' => [
+        'title' => 'Global Cargo Tracking & SOA Statement | Cargo FMS',
+        'description' => 'Real-time multi-modal cargo tracking, container milestone events, trace timeline slips, and customer Statement of Account (SOA).',
+    ],
     '/docs/hbl' => [
         'title' => 'House Bill of Lading (HBL / HAWB) | Cargo FMS',
         'description' => 'Issue, manage, and print international multimodal House Bills of Lading with revision tracking.',

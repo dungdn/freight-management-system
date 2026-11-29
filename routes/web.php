@@ -42,6 +42,7 @@ Route::prefix('operations')->name('operations.')->group(function () use ($fmsMod
     Route::get('/ocean-import', fn () => view('pages.operations.ocean-import.index', ['title' => 'Ocean Import FCL & Container DEM/DET']))->name('ocean-import');
     Route::get('/air-freight', fn () => view('pages.operations.air-freight.index', ['title' => 'Air Freight Operations (Vận Tải Hàng Không)']))->name('air-freight');
     Route::get('/job-closing', fn () => view('pages.operations.job-closing.index', ['title' => 'Job Closing & Financial Reconciliation']))->name('job-closing');
+    Route::get('/tracking', fn () => view('pages.operations.tracking.index', ['title' => 'Global Cargo Tracking & SOA Statement']))->name('tracking');
 });
 
 // Documentation
@@ -161,3 +162,20 @@ Route::get('/videos', function () {
 })->name('videos');
 
 Route::redirect('/badges', '/badge');
+
+// Trace API Endpoint for external/client integrations
+Route::get('/api/trace/{shipmentNumber}', function (string $shipmentNumber, App\Services\Operations\CargoTrackingService $trackingService) {
+    $shipment = App\Models\Shipment::where('shipment_number', $shipmentNumber)
+        ->orWhere('master_bl_no', $shipmentNumber)
+        ->orWhere('house_bl_no', $shipmentNumber)
+        ->first();
+
+    if (!$shipment) {
+        return response()->json(['success' => false, 'message' => 'Shipment not found'], 404);
+    }
+
+    return response()->json([
+        'success' => true,
+        'data' => $trackingService->getTraceTimeline($shipment),
+    ]);
+})->name('api.trace');
