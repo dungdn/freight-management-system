@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
-> **Audit Date:** 29 November 2026  
-> **Status:** Stage 1 through Stage 12 (Global Cargo Tracking, Trace API & Customer SOA) Completed & Verified (99 Feature Tests / 622 Assertions passing)  
+> **Audit Date:** 30 November 2026  
+> **Status:** Stage 1 through Stage 13 (Executive BI & Freight Operations Analytics) Completed & Verified (105 Feature Tests / 664 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -12,6 +12,7 @@
 | Module Domain | Route Path | Component / Livewire | Key Features & Printable Layouts | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Executive Dashboard** | `/dashboard` | `pages.dashboard` | Live DB KPI metrics, real-time pipeline counters, 6 latest jobs with live gross profit | **Completed** |
+| **Operations Analytics** | `/analytics` | `FreightAnalyticsDashboard` | Executive multi-period KPIs, customer profitability, carrier costs, trade lane throughput, AR/AP aging buckets, exceptions, **Printable Executive Management Report & CSV Export** | **Completed** |
 | **Partner Master** | `/master/partners` | `PartnerManager` | Partner CRUD, role tags, credit profiles, contact cards, sales rep assignments | **Completed** |
 | **Freight Quotations** | `/sales/quotations` | `QuotationManager` | Multi-currency lines, revisions, 3-stage stepper, 1-click convert to Sales Order & Shipment | **Completed** |
 | **Shipment Workbench** | `/operations/shipments` | `ShipmentManager` | Operations drawer, legs, cargo allocations, quick step milestone triggers | **Completed** |
@@ -99,6 +100,14 @@
 - `getTraceTimeline(Shipment $shipment)`: Combines operational shipment milestones, transit routing legs, and container tracking status (discharge ATA, gate-out, empty return, DEM/DET days) into a chronological trace timeline.
 - `generateCustomerStatement(BusinessPartner $customer)`: Compiles Customer Statement of Account (SOA), aggregating all customer invoices and debit notes, calculating total invoiced, total paid, and overdue balances.
 
+### `App\Services\Analytics\FreightAnalyticsService`
+- `getExecutiveKpis(?string $period, ?int $branchId, ?string $mode)`: Multi-period KPI engine computing total shipments, mode volume, TEU throughput, CBM, air cargo gross weight, revenue, costs, net gross profit, profit margin %, and open AR/AP exposure.
+- `getProfitabilityByCustomer(?string $period, ?int $branchId, int $limit)`: Aggregates revenue, costs, gross profit, and margin % ranked by top customers.
+- `getProfitabilityByCarrier(?string $period, ?int $branchId, int $limit)`: Analyzes shipping lines, airlines, and truckers with container volume, total freight costs, and average cost per job.
+- `getVolumeThroughputByTradeLane(?string $period, ?int $branchId, int $limit)`: Computes throughput volume (TEU, CBM), shipment count, revenue, and gross profit by origin-destination trade lanes.
+- `getArApAgingSummary(?int $branchId)`: Generates AR & AP aging buckets (Current, 1-30, 31-60, 61-90, >90 days overdue).
+- `getOperationalExceptionsAndDelays(?int $branchId)`: Monitors overdue ETA arrivals without ATA, active container DEM/DET penalty charges, and pending job financial closings.
+
 ---
 
 ## 3. Database Migrations Inventory
@@ -159,10 +168,10 @@
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 22 files
-- **Total Tests Passing:** 99 tests
-- **Total Assertions Passing:** 622 assertions
-- **Test Execution Time:** ~6.98s
+- **Total Test Suites:** 23 files
+- **Total Tests Passing:** 105 tests
+- **Total Assertions Passing:** 664 assertions
+- **Test Execution Time:** ~6.96s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -174,23 +183,24 @@
   8. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
   9. `Tests\Feature\JobClosingManagerTest` (5 tests)
   10. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
-  11. `Tests\Feature\TransportOrderTest` (3 tests)
-  12. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  13. `Tests\Feature\HblManagerTest` (3 tests)
-  14. `Tests\Feature\MblManagerTest` (5 tests)
-  15. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  16. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  17. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  18. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  19. `Tests\Feature\AgentNoteManagerTest` (6 tests)
-  20. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
-  21. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
-  22. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  23. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  11. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
+  12. `Tests\Feature\TransportOrderTest` (3 tests)
+  13. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  14. `Tests\Feature\HblManagerTest` (3 tests)
+  15. `Tests\Feature\MblManagerTest` (5 tests)
+  16. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  17. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  18. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  19. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  20. `Tests\Feature\AgentNoteManagerTest` (6 tests)
+  21. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
+  22. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
+  23. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  24. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 13 — Customer Portal, EDI Integrations & Advanced Executive BI Analytics:**
-   - External Shipper/Consignee tracking portal, EDI manifest exchanges (Customs VNACCS/EDIFACT), and deep multi-branch financial P&L reporting.
+1. **Stage 14 — Customer Self-Service Portal & Customs VNACCS/EDIFACT E-Manifest Exchange:**
+   - External Shipper/Consignee tracking portal, self-service document downloads, and official Vietnam Customs E-Manifest (VNACCS / EDIFACT CUSCAR) declaration file generation.

@@ -93,6 +93,15 @@
 - [x] Official printable Customer Statement of Account / SOA Report (Bảng Kê Đối Chiếu Công Nợ Khách Hàng)
 - [x] Livewire 3 UI at `/operations/tracking` with tabs for Global Trace and Customer SOA
 
+## Stage 13 — Executive BI & Freight Operations Analytics [COMPLETED & VERIFIED]
+- [x] Executive Analytics Domain Service (`FreightAnalyticsService`): Multi-period KPIs (This Month, Last Month, This Quarter, YTD), TEU volume & air cargo weight throughput, revenue, costs, gross profit, and margin %
+- [x] Multi-dimensional breakdown analysis: Top customer profitability, carrier cost & performance, and trade lane volume throughput (POL → POD)
+- [x] AR and AP Aging Analysis (Current, 1-30, 31-60, 61-90, >90 days overdue buckets) with risk exposure tracking
+- [x] Operational exceptions and delay monitoring: Overdue ETA arrivals without ATA, container DEM/DET penalty alerts, and pending job financial closings
+- [x] Official printable Executive Management & Operational BI Report (Báo Cáo Quản Trị & Hiệu Quả Kinh Doanh Vận Tải) with executive signature blocks
+- [x] One-click CSV / Excel export stream for customer profitability and financial reporting
+- [x] Interactive Livewire 3 Dashboard at `/analytics` with multi-period filters, branch scoping, and transport mode selectors
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking

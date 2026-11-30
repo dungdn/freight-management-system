@@ -37,6 +37,10 @@ return [
         'title' => 'Freight Operations Overview | Cargo FMS',
         'description' => 'Cargo FMS Freight Forwarding & Logistics Operations Management Platform',
     ],
+    '/analytics' => [
+        'title' => 'Operations & Executive BI Analytics | Cargo FMS',
+        'description' => 'Multi-modal freight volume, throughput, profitability and AR/AP aging analytics',
+    ],
     '/ecommerce' => [
         'title' => 'Laravel E-commerce Dashboard | TailAdmin - Laravel Dashboard Template',
         'description' => 'This is Laravel Home for TailAdmin Dashboard Template',

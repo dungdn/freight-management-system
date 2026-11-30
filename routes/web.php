@@ -25,7 +25,7 @@ $fmsModule = function ($title, $description, array $tables = []) {
 };
 
 // 1. Operations
-Route::get('/analytics', $fmsModule('Operations & Freight Analytics', 'Volume, route density, TEU throughput, carrier performance, and margin analytics.', ['shipments', 'service_types', 'ports', 'airports']))->name('fms.analytics');
+Route::get('/analytics', fn () => view('pages.analytics.index', ['title' => 'Operations & Executive BI Analytics']))->name('fms.analytics');
 
 // Sales & CRM
 Route::prefix('sales')->name('sales.')->group(function () use ($fmsModule) {
