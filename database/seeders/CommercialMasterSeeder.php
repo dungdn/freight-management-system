@@ -160,6 +160,8 @@ class CommercialMasterSeeder extends Seeder
             ['document_type' => 'AN', 'prefix' => 'AN26-', 'padding' => 5],
             ['document_type' => 'TRANSPORT_ORDER', 'prefix' => 'TO26-', 'padding' => 5],
             ['document_type' => 'MANIFEST', 'prefix' => 'MNF26-', 'padding' => 5],
+            ['document_type' => 'TALLY', 'prefix' => 'TLY26-', 'padding' => 5],
+            ['document_type' => 'STUFFING', 'prefix' => 'STF26-', 'padding' => 5],
         ];
 
         foreach ($docTypes as $dt) {

@@ -123,6 +123,16 @@
 - [x] Built-in Carrier Event Simulator sandbox for firing synthetic DCSA and IATA telemetry pings against any active freight job
 - [x] Official printable Carrier Integration & Telemetry Reconciliation Log (Bản Kê & Nhật Ký Đồng Bộ Dữ Liệu Hãng Vận Chuyển)
 
+## Stage 16 — Advanced Warehouse Management (WMS / CFS Operations & Bonded Storage) [COMPLETED & VERIFIED]
+- [x] CFS Warehouse & Storage Domain Service (`CfsWarehouseService`) with default terminal warehouse (`CFS_CATLAI`), 8+ standard rack/bin location grid across Zone A, Zone B, Cool Zone, and Hazmat
+- [x] Inbound cargo receiving & physical tally sheet engine with atomic sequential numbering (`TLY26-xxxxx`), verifying declared vs received pieces, damaged/shortage counts, volume CBM, and weight
+- [x] Dynamic warehouse bin capacity & rack allocation engine (`assignLocation`) updating location occupancy and inventory statuses (`RECEIVED`, `STORED`)
+- [x] Automated storage fee calculation engine (`calculateStorageFee`): free storage days policy, chargeable overdue days, daily rates per CBM, and handling in/out charges
+- [x] Container stuffing consolidation engine (`createStuffingPlan`, `STF26-xxxxx`): packing multiple LCL consignments into FCL export containers, updating total packages, volume CBM, and container stuffing sequencing
+- [x] Official printable CFS Inbound Cargo Tally Sheet & Receiving Inspection Report (Phiếu Kiểm Đếm & Biên Bản Giao Nhận Hàng Kho CFS)
+- [x] Official printable Container Stuffing Plan & Sealing Inspection Report (Biên Bản Đóng Ghép Hàng & Niêm Phong Container CFS)
+- [x] Interactive Livewire 3 CFS Manager at `/warehouse/cfs` with 4 KPI cards, Inbound Tally tab, Stuffing Plans tab, and interactive Rack & Bin Layout visualizer
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking

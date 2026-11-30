@@ -56,6 +56,7 @@ class MenuHelper
                 'name' => 'Logistics & Haulage',
                 'subItems' => [
                     ['name' => 'Transport Orders', 'path' => '/logistics/transport-orders'],
+                    ['name' => 'CFS Warehouse & Stuffing', 'path' => '/warehouse/cfs'],
                     ['name' => 'Dispatch & Trucking', 'path' => '/logistics/dispatch'],
                     ['name' => 'Proof of Delivery (POD)', 'path' => '/logistics/pod'],
                 ],

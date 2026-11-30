@@ -65,6 +65,11 @@ Route::prefix('logistics')->name('logistics.')->group(function () use ($fmsModul
     Route::get('/pod', $fmsModule('Proof of Delivery (POD)', 'Capture signed delivery receipts, e-POD images, and recipient confirmation.', ['business_partners', 'locations']))->name('pod');
 });
 
+// Warehouse & CFS Operations
+Route::prefix('warehouse')->name('warehouse.')->group(function () {
+    Route::get('/cfs', fn () => view('pages.warehouse.cfs.index', ['title' => 'CFS Warehouse & Container Stuffing Management']))->name('cfs');
+});
+
 // 2. Finance & Billing
 Route::prefix('billing')->name('billing.')->group(function () use ($fmsModule) {
     Route::get('/invoices', fn () => view('pages.billing.invoices.index', ['title' => 'Customer Invoices & Billing (AR)']))->name('invoices');

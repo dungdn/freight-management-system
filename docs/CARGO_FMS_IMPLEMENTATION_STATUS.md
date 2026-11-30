@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 30 November 2026  
-> **Status:** Stage 1 through Stage 15 (Carrier API Direct Integrations & Telemetry Webhooks) Completed & Verified (118 Feature Tests / 743 Assertions passing)  
+> **Status:** Stage 1 through Stage 16 (CFS Warehouse Management & Container Stuffing) Completed & Verified (125 Feature Tests / 803 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -24,6 +24,7 @@
 | **Customs E-Manifest** | `/operations/customs-manifest` | `CustomsManifestManager` | VNACCS & EDIFACT CUSCAR declaration generator, validation checklist, NSW gateway transmission, XML/EDI download, **Printable Vietnam Customs E-Manifest** | **Completed** |
 | **Customer Portal** | `/portal` | `CustomerSelfServicePortal` | 24/7 Shipper/Consignee portal: Live tracking, digital documents locker (B/L, D/O, A/N), account balance, online booking inquiry submission | **Completed** |
 | **Carrier Integrations** | `/operations/carrier-integrations`<br>`POST /api/webhooks/carrier/{carrierCode}` | `CarrierIntegrationManager` | Real-time ocean & air carrier API adapters (Maersk, MSC, ONE, CMA CGM, Vietnam Airlines), DCSA & IATA ONE Record telemetry ingestion, auto-shipment matching, container DEM/DET milestone progression, synthetic telemetry sandbox, **Printable Carrier Reconciliation Log** | **Completed** |
+| **CFS Warehouse & Stuffing** | `/warehouse/cfs` | `CfsWarehouseManager` | Container Freight Station (CFS) inbound cargo receiving, physical tally sheets (`TLY26-`), rack/bin location allocation, container stuffing consolidation (`STF26-`), storage fee calculation, **Printable CFS Inbound Cargo Tally Sheet & Container Stuffing Report** | **Completed** |
 | **House B/L (HBL / HAWB)** | `/docs/hbl` | `HblManager` | Multimodal House B/L issuance, immutable revisions, Telex release, **Printable BIMCO/FIATA B/L** | **Completed** |
 | **Master B/L (MBL / MAWB)** | `/docs/mbl` | `MblManager` | Carrier Master B/L tracking, SI confirmation, **Printable Ocean Master B/L & Consolidation Manifest** | **Completed** |
 | **Arrival Notices (A/N)** | `/docs/arrival-notices` | `ArrivalNoticeManager`| Inbound arrival notice, ETA, local charges notice, 1-click convert to D/O, **Printable A/N Layout** | **Completed** |
@@ -127,6 +128,15 @@
 - `retryFailedEvent(LogisticsWebhookEvent $event)`: Reprocessing queue for unmatched or failed telemetry pings.
 - `getCarrierConfigs()`: Seeds default carrier configurations (MAERSK, MSC, CMA CGM, ONE, VIETNAM AIRLINES) and returns active adapters.
 
+### `App\Services\Warehouse\CfsWarehouseService`
+- `getDefaultWarehouse(?int $companyId, ?int $branchId)`: Initializes default CFS terminal warehouse (`CFS_CATLAI`) with 8+ standard rack/bin storage locations across Zone A, Zone B, Cool Zone, and Hazmat.
+- `createInboundReceipt(array $attributes)`: Generates atomic CFS cargo tally sheet (`TLY26-xxxxx`), logs physical verification counts, damaged/shortage pieces, volume CBM, sets free storage days, and updates location occupancy.
+- `assignLocation(CfsInboundReceipt $receipt, int $locationId)`: Dynamic inventory placement engine updating bin capacities and transitions status to `STORED`.
+- `calculateStorageFee(CfsInboundReceipt $receipt, ?Carbon $releaseDate)`: Exact warehouse storage tariff calculator handling free days, overdue chargeable days, volume CBM, daily storage rates, and handling in/out fees.
+- `createStuffingPlan(array $planData, array $receiptIds)`: LCL consolidation engine aggregating multiple cargo receipts into an FCL export container (`STF26-xxxxx`), computing container utilization and updating receipt statuses to `STUFFED`.
+- `completeStuffing(CfsStuffingPlan $plan, array $completionData)`: Confirms final container sealing (`seal_number`) and marks stuffing operation `COMPLETED`.
+- `releaseCargo(CfsInboundReceipt $receipt, array $releaseData)`: Validates delivery orders, computes final warehouse fees, releases bin capacity, and transitions status to `RELEASED`.
+
 ---
 
 ## 3. Database Migrations Inventory
@@ -184,15 +194,16 @@
 51. `2026_11_29_132741_add_job_closing_fields_to_shipments_table.php`
 52. `2026_11_30_084600_create_customs_manifests_table.php`
 53. `2026_11_30_093500_create_carrier_integrations_and_webhook_events_tables.php`
+54. `2026_11_30_032215_create_cfs_warehouse_tables.php`
 
 ---
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 25 files
-- **Total Tests Passing:** 118 tests
-- **Total Assertions Passing:** 743 assertions
-- **Test Execution Time:** ~9.23s
+- **Total Test Suites:** 26 files
+- **Total Tests Passing:** 125 tests
+- **Total Assertions Passing:** 803 assertions
+- **Test Execution Time:** ~8.85s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -207,23 +218,24 @@
   11. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
   12. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
   13. `Tests\Feature\CarrierIntegrationManagerTest` (7 tests)
-  14. `Tests\Feature\TransportOrderTest` (3 tests)
-  15. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  16. `Tests\Feature\HblManagerTest` (3 tests)
-  17. `Tests\Feature\MblManagerTest` (5 tests)
-  18. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  19. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  20. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  21. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  22. `Tests\Feature\AgentNoteManagerTest` (6 tests)
-  23. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
-  24. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
-  25. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  26. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  14. `Tests\Feature\CfsWarehouseManagerTest` (7 tests)
+  15. `Tests\Feature\TransportOrderTest` (3 tests)
+  16. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  17. `Tests\Feature\HblManagerTest` (3 tests)
+  18. `Tests\Feature\MblManagerTest` (5 tests)
+  19. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  20. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  21. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  22. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  23. `Tests\Feature\AgentNoteManagerTest` (6 tests)
+  24. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
+  25. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
+  26. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  27. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 16 — Advanced Warehouse Management (WMS / CFS Operations & Bonded Storage):**
-   - Inbound CFS receiving & tally, cargo bin/rack storage allocation, consolidation palletization, stuffing/stripping management, pick & pack dispatch, and warehouse storage fee calculation.
+1. **Stage 17 — Advanced Rate Management & Multi-Modal Tariff Matrix:**
+   - Multi-modal buying & selling rate tariffs, ocean freight (O/F), air freight per-kg break tables, inland trucking matrices, automated quotation auto-rating, surcharge rules (THC, BAF, LSS, CIC), and validity expiration alerts.

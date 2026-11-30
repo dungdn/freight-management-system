@@ -165,4 +165,8 @@ return [
         'title' => 'Transport Orders (Lệnh Điều Xe & POD) | Cargo FMS',
         'description' => 'Manage domestic container drayage, trucking dispatch orders, driver assignments, and Proof of Delivery (POD).',
     ],
+    '/warehouse/cfs' => [
+        'title' => 'CFS Warehouse & Container Stuffing Management | Cargo FMS',
+        'description' => 'Container Freight Station (CFS) cargo receiving, physical tally sheets, rack and bin location allocation, container stuffing consolidation, and storage fee calculations.',
+    ],
 ];
