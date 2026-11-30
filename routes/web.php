@@ -44,6 +44,7 @@ Route::prefix('operations')->name('operations.')->group(function () use ($fmsMod
     Route::get('/job-closing', fn () => view('pages.operations.job-closing.index', ['title' => 'Job Closing & Financial Reconciliation']))->name('job-closing');
     Route::get('/tracking', fn () => view('pages.operations.tracking.index', ['title' => 'Global Cargo Tracking & SOA Statement']))->name('tracking');
     Route::get('/customs-manifest', fn () => view('pages.operations.customs-manifest.index', ['title' => 'Vietnam Customs E-Manifest & EDIFACT']))->name('customs-manifest');
+    Route::get('/carrier-integrations', fn () => view('pages.operations.carrier-integrations.index', ['title' => 'Carrier Integrations & Telemetry Webhooks']))->name('carrier-integrations');
 });
 
 // Customer Portal
@@ -183,3 +184,7 @@ Route::get('/api/trace/{shipmentNumber}', function (string $shipmentNumber, App\
         'data' => $trackingService->getTraceTimeline($shipment),
     ]);
 })->name('api.trace');
+
+// Real-Time Carrier Telemetry Webhook Ingestion API
+Route::post('/api/webhooks/carrier/{carrierCode}', [\App\Http\Controllers\Api\CarrierWebhookController::class, 'handle'])
+    ->name('api.carrier.webhook');

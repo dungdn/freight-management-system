@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 30 November 2026  
-> **Status:** Stage 1 through Stage 14 (Customer Portal & Customs E-Manifest) Completed & Verified (111 Feature Tests / 705 Assertions passing)  
+> **Status:** Stage 1 through Stage 15 (Carrier API Direct Integrations & Telemetry Webhooks) Completed & Verified (118 Feature Tests / 743 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -23,6 +23,7 @@
 | **Cargo Tracking & SOA** | `/operations/tracking`<br>`/api/trace/{shipmentNumber}` | `GlobalTrackingManager` | Multi-modal container/BL/vessel search, chronological milestone trace timeline, public Trace API, Customer Statement of Account (SOA), **Printable Trace Status Slip & SOA Statement** | **Completed** |
 | **Customs E-Manifest** | `/operations/customs-manifest` | `CustomsManifestManager` | VNACCS & EDIFACT CUSCAR declaration generator, validation checklist, NSW gateway transmission, XML/EDI download, **Printable Vietnam Customs E-Manifest** | **Completed** |
 | **Customer Portal** | `/portal` | `CustomerSelfServicePortal` | 24/7 Shipper/Consignee portal: Live tracking, digital documents locker (B/L, D/O, A/N), account balance, online booking inquiry submission | **Completed** |
+| **Carrier Integrations** | `/operations/carrier-integrations`<br>`POST /api/webhooks/carrier/{carrierCode}` | `CarrierIntegrationManager` | Real-time ocean & air carrier API adapters (Maersk, MSC, ONE, CMA CGM, Vietnam Airlines), DCSA & IATA ONE Record telemetry ingestion, auto-shipment matching, container DEM/DET milestone progression, synthetic telemetry sandbox, **Printable Carrier Reconciliation Log** | **Completed** |
 | **House B/L (HBL / HAWB)** | `/docs/hbl` | `HblManager` | Multimodal House B/L issuance, immutable revisions, Telex release, **Printable BIMCO/FIATA B/L** | **Completed** |
 | **Master B/L (MBL / MAWB)** | `/docs/mbl` | `MblManager` | Carrier Master B/L tracking, SI confirmation, **Printable Ocean Master B/L & Consolidation Manifest** | **Completed** |
 | **Arrival Notices (A/N)** | `/docs/arrival-notices` | `ArrivalNoticeManager`| Inbound arrival notice, ETA, local charges notice, 1-click convert to D/O, **Printable A/N Layout** | **Completed** |
@@ -118,6 +119,14 @@
 - `submitToNationalSingleWindow(CustomsManifest $manifest)`: Transmits declaration to NSW gateway and allocates official `NSW-VN-` reception number.
 - `recordCustomsAcceptance(CustomsManifest $manifest, string $status, ?string $feedback)`: Records customs office approval and clearance timestamps.
 
+### `App\Services\Integration\CarrierIntegrationService`
+- `processIncomingWebhook(string $carrierCode, array $payload, string|array|null $signature)`: Normalized ingestion pipeline for DCSA (Ocean container tracking) and IATA ONE Record (Air cargo status).
+- `findMatchingShipment(?string $masterBlNo, ?string $containerNumber)`: Dual-lookup engine matching against Master B/L (MBL / MAWB), Air Waybill, or Container Number across active and historical shipments.
+- `applyShipmentAndContainerUpdates(Shipment $shipment, array $normalized)`: Automatically creates timestamped `ShipmentEvent` logs, advances shipment `operational_status`, and synchronizes `ContainerTracking` status (`DISCHARGED`, `GATE_OUT_PORT`, `RETURNED_EMPTY`), auto-calculating DEM/DET free days.
+- `simulateCarrierEvent(int $shipmentId, string $eventCode, ?string $containerNo, ?string $location, string $carrierCode)`: Synthetic webhook generator enabling real-time telemetry testing in isolated staging and production environments.
+- `retryFailedEvent(LogisticsWebhookEvent $event)`: Reprocessing queue for unmatched or failed telemetry pings.
+- `getCarrierConfigs()`: Seeds default carrier configurations (MAERSK, MSC, CMA CGM, ONE, VIETNAM AIRLINES) and returns active adapters.
+
 ---
 
 ## 3. Database Migrations Inventory
@@ -174,15 +183,16 @@
 50. `2026_11_29_131919_create_container_trackings_table.php`
 51. `2026_11_29_132741_add_job_closing_fields_to_shipments_table.php`
 52. `2026_11_30_084600_create_customs_manifests_table.php`
+53. `2026_11_30_093500_create_carrier_integrations_and_webhook_events_tables.php`
 
 ---
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 24 files
-- **Total Tests Passing:** 111 tests
-- **Total Assertions Passing:** 705 assertions
-- **Test Execution Time:** ~8.21s
+- **Total Test Suites:** 25 files
+- **Total Tests Passing:** 118 tests
+- **Total Assertions Passing:** 743 assertions
+- **Test Execution Time:** ~9.23s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -196,23 +206,24 @@
   10. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
   11. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
   12. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
-  13. `Tests\Feature\TransportOrderTest` (3 tests)
-  14. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  15. `Tests\Feature\HblManagerTest` (3 tests)
-  16. `Tests\Feature\MblManagerTest` (5 tests)
-  17. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  18. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  19. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  20. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  21. `Tests\Feature\AgentNoteManagerTest` (6 tests)
-  22. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
-  23. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
-  24. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  25. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  13. `Tests\Feature\CarrierIntegrationManagerTest` (7 tests)
+  14. `Tests\Feature\TransportOrderTest` (3 tests)
+  15. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  16. `Tests\Feature\HblManagerTest` (3 tests)
+  17. `Tests\Feature\MblManagerTest` (5 tests)
+  18. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  19. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  20. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  21. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  22. `Tests\Feature\AgentNoteManagerTest` (6 tests)
+  23. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
+  24. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
+  25. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  26. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 15 — Carrier API Direct Integrations & Real-Time Logistics Event Webhooks:**
-   - Direct shipping line & airline container tracking APIs, automated carrier milestone webhooks, and push notifications to customer portal.
+1. **Stage 16 — Advanced Warehouse Management (WMS / CFS Operations & Bonded Storage):**
+   - Inbound CFS receiving & tally, cargo bin/rack storage allocation, consolidation palletization, stuffing/stripping management, pick & pack dispatch, and warehouse storage fee calculation.

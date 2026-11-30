@@ -112,6 +112,17 @@
 - [x] Livewire 3 Customs E-Manifest Workbench at `/operations/customs-manifest` with 4 KPI cards and detail inspect drawer
 - [x] 24/7 Customer Self-Service Portal at `/portal` for shippers and consignees: live shipment trace, digital documents locker (House B/L, D/O, A/N), account balance, and online booking inquiry submission
 
+## Stage 15 — Carrier API Direct Integrations & Real-Time Logistics Event Webhooks [COMPLETED & VERIFIED]
+- [x] Carrier Integration Domain Service (`CarrierIntegrationService`) supporting major global shipping lines (Maersk, MSC, ONE, CMA CGM) and airlines (Vietnam Airlines)
+- [x] Digital Container Shipping Association (DCSA) Ocean standard telemetry normalization: vessel, voyage, UN/LOCODE, facility, BBR/MBL document references, and equipment movement codes (`LOADED`, `DEPARTED`, `DISCHARGED`, `GATE_OUT`, `EMPTY_RETURNED`)
+- [x] IATA ONE Record Air cargo standard telemetry normalization: Air Waybill, flight number, airport station, and status codes (`DEP`, `ARR`, `RCF`, `DLV`)
+- [x] Automated shipment lookup & auto-linking engine (`findMatchingShipment`) by Master B/L, Air Waybill, or Container Number
+- [x] Milestone progression engine: Automatically writes chronological `ShipmentEvent` records, advances `Shipment::operational_status`, and synchronizes container DEM/DET calculations (`demurrage_last_free_day`, `discharged_at`, `gate_out_at`, `empty_returned_at`)
+- [x] Public ingestion Webhook endpoint at `POST /api/webhooks/carrier/{carrierCode}` returning 202 Accepted with CSRF exemption in `bootstrap/app.php`
+- [x] Livewire 3 Carrier Integration Manager at `/operations/carrier-integrations` with 4 KPI cards, live telemetry event stream table, filterable by carrier and status, raw JSON inspection modal
+- [x] Built-in Carrier Event Simulator sandbox for firing synthetic DCSA and IATA telemetry pings against any active freight job
+- [x] Official printable Carrier Integration & Telemetry Reconciliation Log (Bản Kê & Nhật Ký Đồng Bộ Dữ Liệu Hãng Vận Chuyển)
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking

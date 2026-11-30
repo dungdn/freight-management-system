@@ -37,6 +37,7 @@ class MenuHelper
                     ['name' => 'Job Closing & PnL', 'path' => '/operations/job-closing'],
                     ['name' => 'Cargo Tracking & SOA', 'path' => '/operations/tracking'],
                     ['name' => 'Customs E-Manifest', 'path' => '/operations/customs-manifest'],
+                    ['name' => 'Carrier Integrations', 'path' => '/operations/carrier-integrations'],
                     ['name' => 'Customer Portal', 'path' => '/portal'],
                 ],
             ],

@@ -117,6 +117,10 @@ return [
         'title' => 'Global Cargo Tracking & SOA Statement | Cargo FMS',
         'description' => 'Real-time multi-modal cargo tracking, container milestone events, trace timeline slips, and customer Statement of Account (SOA).',
     ],
+    '/operations/carrier-integrations' => [
+        'title' => 'Carrier Integrations & Telemetry Webhooks | Cargo FMS',
+        'description' => 'Real-time ocean & air carrier API direct integrations, DCSA/IATA milestone telemetry, and webhook receiver.',
+    ],
     '/docs/hbl' => [
         'title' => 'House Bill of Lading (HBL / HAWB) | Cargo FMS',
         'description' => 'Issue, manage, and print international multimodal House Bills of Lading with revision tracking.',
