@@ -133,6 +133,16 @@
 - [x] Official printable Container Stuffing Plan & Sealing Inspection Report (Biên Bản Đóng Ghép Hàng & Niêm Phong Container CFS)
 - [x] Interactive Livewire 3 CFS Manager at `/warehouse/cfs` with 4 KPI cards, Inbound Tally tab, Stuffing Plans tab, and interactive Rack & Bin Layout visualizer
 
+## Stage 17 — Advanced Rate Management & Multi-Modal Tariff Matrix [COMPLETED & VERIFIED]
+- [x] Multi-modal tariff domain engine (`FreightTariffService`) supporting Ocean Freight (FCL/LCL), Air Freight, and Inland Trucking
+- [x] Tariff database architecture (`freight_tariffs` and `freight_tariff_lines`): buying (carrier/vendor contracts) and selling (customer quotation benchmarks), port-to-port and airport-to-airport trade lanes, validity windows, transit times, and frequency
+- [x] Dynamic rate tiers & break tables: FCL container sizes (`20GP`, `40GP`, `40HC`, `45HC`, `20RF`, `40RF`), Air chargeable weight breaks (Minimum, Normal, +45kg, +100kg, +300kg, +500kg), Trucking per-trip/per-ton/per-cbm
+- [x] Mandatory and contingency surcharges matrix (`tariff_surcharge_rules`): THC, BAF, LSS, CIC, Fuel Surcharge (FSC), Security Surcharge (SSC), AWB/BL documentation fees, with calculation types (`FIXED`, `PER_CONTAINER`, `PER_KG`, `PERCENTAGE`)
+- [x] Automated rating simulator (`calculateAutoRating`): Instant calculation of base freight, applicable surcharges, total freight amount, and currency conversion
+- [x] Expiration alert monitoring (`checkExpiringTariffs`): Proactive alerts for tariffs expiring within 14 days
+- [x] Official printable Freight Tariff Notice & Rate Card (Bảng Biểu Cước Vận Chuyển Quốc Tế & Phụ Phí Vận Tải)
+- [x] Interactive Livewire 3 Tariff Manager at `/sales/tariffs` with 4 KPI cards, Tariff Catalog tab, Auto-Rating Simulator tab, and Surcharges Matrix tab
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking

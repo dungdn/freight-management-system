@@ -22,6 +22,7 @@ class MenuHelper
                     ['name' => 'Inquiries', 'path' => '/sales/inquiries'],
                     ['name' => 'Quotations', 'path' => '/sales/quotations'],
                     ['name' => 'Sales Orders', 'path' => '/sales/orders'],
+                    ['name' => 'Tariffs & Auto-Rating', 'path' => '/sales/tariffs'],
                 ],
             ],
             [

@@ -93,6 +93,10 @@ return [
         'title' => 'Freight Quotations & Sales Orders | Cargo FMS',
         'description' => 'Generate multi-currency freight quotations and convert directly into Sales Orders and Shipments.',
     ],
+    '/sales/tariffs' => [
+        'title' => 'Freight Rate Tariffs & Auto-Rating Matrix | Cargo FMS',
+        'description' => 'Multi-modal freight rate management, carrier buying and selling tariffs, standard surcharge matrices, and automated quotation rating.',
+    ],
     '/operations/shipments' => [
         'title' => 'Freight Operations Workbench (Jobs) | Cargo FMS',
         'description' => 'Operational freight job workbench tracking ocean, air, and road consignments, routing, and milestones.',

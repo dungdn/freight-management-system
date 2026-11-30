@@ -32,6 +32,7 @@ Route::prefix('sales')->name('sales.')->group(function () use ($fmsModule) {
     Route::get('/inquiries', $fmsModule('Customer Inquiries', 'Capture and track shipper freight inquiries across Ocean, Air, and Haulage modes.', ['business_partners', 'numbering_sequences', 'locations']))->name('inquiries');
     Route::get('/quotations', fn () => view('pages.sales.quotations.index', ['title' => 'Freight Quotations']))->name('quotations');
     Route::get('/orders', $fmsModule('Sales Orders', 'Confirmed freight bookings and sales orders ready for operations turnover.', ['business_partners', 'service_types', 'payment_terms']))->name('orders');
+    Route::get('/tariffs', fn () => view('pages.sales.tariffs.index', ['title' => 'Freight Rate Tariffs & Auto-Rating Matrix']))->name('tariffs');
 });
 
 // Freight Operations

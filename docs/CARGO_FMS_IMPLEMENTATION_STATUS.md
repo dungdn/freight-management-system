@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 30 November 2026  
-> **Status:** Stage 1 through Stage 16 (CFS Warehouse Management & Container Stuffing) Completed & Verified (125 Feature Tests / 803 Assertions passing)  
+> **Status:** Stage 1 through Stage 17 (Advanced Rate Management & Multi-Modal Tariff Matrix) Completed & Verified (132 Feature Tests / 854 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -12,6 +12,7 @@
 | Module Domain | Route Path | Component / Livewire | Key Features & Printable Layouts | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Executive Dashboard** | `/dashboard` | `pages.dashboard` | Live DB KPI metrics, real-time pipeline counters, 6 latest jobs with live gross profit | **Completed** |
+| **Tariffs & Auto-Rating** | `/sales/tariffs` | `FreightTariffManager` | Multi-modal buying/selling tariffs, rate breaks (FCL container sizes, Air kg tiers, Trucking zones), automated rating engine, mandatory surcharges matrix (THC, BAF, LSS, FSC, SSC), simulation sandbox, **Printable Freight Tariff Notice & Rate Card** | **Completed** |
 | **Operations Analytics** | `/analytics` | `FreightAnalyticsDashboard` | Executive multi-period KPIs, customer profitability, carrier costs, trade lane throughput, AR/AP aging buckets, exceptions, **Printable Executive Management Report & CSV Export** | **Completed** |
 | **Partner Master** | `/master/partners` | `PartnerManager` | Partner CRUD, role tags, credit profiles, contact cards, sales rep assignments | **Completed** |
 | **Freight Quotations** | `/sales/quotations` | `QuotationManager` | Multi-currency lines, revisions, 3-stage stepper, 1-click convert to Sales Order & Shipment | **Completed** |
@@ -53,6 +54,7 @@
   - `DO` -> `DO26-xxxxx`
   - `TRANSPORT_ORDER` -> `TO26-xxxxx`
   - `INVOICE` -> `INV26-xxxxxx`
+  - `TARIFF` -> `TRF26-xxxxx`
 
 ### `App\Services\Sales\SalesToShipmentService`
 - `createQuotation()`: Multi-currency line aggregation and tax calculations.
@@ -137,6 +139,13 @@
 - `completeStuffing(CfsStuffingPlan $plan, array $completionData)`: Confirms final container sealing (`seal_number`) and marks stuffing operation `COMPLETED`.
 - `releaseCargo(CfsInboundReceipt $receipt, array $releaseData)`: Validates delivery orders, computes final warehouse fees, releases bin capacity, and transitions status to `RELEASED`.
 
+### `App\Services\Tariff\FreightTariffService`
+- `seedBaselineTariffsIfNeeded(?int $companyId, ?int $branchId)`: Automatically provisions standard multi-modal tariffs (Trans-Pacific, Asia-Europe, Intra-Asia, Air Cargo, Drayage) and mandatory surcharges (THC, BAF, LSS, FSC, SSC).
+- `createTariff(array $tariffData, array $lines)`: Generates structured rate card with atomic `TRF26-xxxxx` sequencing, validity dates, transit schedule, and tiered rate lines.
+- `findApplicableTariffs(string $mode, int $originPortId, int $destinationPortId, string $direction, string $type, ?int $partnerId)`: Search engine matching active tariffs by transport mode, trade lane origin/destination, direction, and customer/carrier contract.
+- `calculateAutoRating(FreightTariff $tariff, array $cargoSpecs)`: Dynamic auto-rating computation resolving base freight across equipment sizes/weight tiers and calculating mandatory percentage/fixed/unit surcharges.
+- `checkExpiringTariffs(int $daysThreshold)`: Proactive notification monitor tracking tariffs nearing expiration within 14 days.
+
 ---
 
 ## 3. Database Migrations Inventory
@@ -195,47 +204,50 @@
 52. `2026_11_30_084600_create_customs_manifests_table.php`
 53. `2026_11_30_093500_create_carrier_integrations_and_webhook_events_tables.php`
 54. `2026_11_30_032215_create_cfs_warehouse_tables.php`
+55. `2026_11_30_091950_create_freight_tariffs_and_surcharges_tables.php`
 
 ---
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 26 files
-- **Total Tests Passing:** 125 tests
-- **Total Assertions Passing:** 803 assertions
-- **Test Execution Time:** ~8.85s
+- **Total Test Suites:** 27 files
+- **Total Tests Passing:** 132 tests
+- **Total Assertions Passing:** 854 assertions
+- **Test Execution Time:** ~9.00s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
   3. `Tests\Feature\SalesToShipmentTest` (4 tests)
   4. `Tests\Feature\QuotationManagerTest` (4 tests)
-  5. `Tests\Feature\FreightOperationsTest` (6 tests)
-  6. `Tests\Feature\BookingManagerTest` (3 tests)
-  7. `Tests\Feature\AirFreightManagerTest` (5 tests)
-  8. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
-  9. `Tests\Feature\JobClosingManagerTest` (5 tests)
-  10. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
-  11. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
-  12. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
-  13. `Tests\Feature\CarrierIntegrationManagerTest` (7 tests)
-  14. `Tests\Feature\CfsWarehouseManagerTest` (7 tests)
-  15. `Tests\Feature\TransportOrderTest` (3 tests)
-  16. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  17. `Tests\Feature\HblManagerTest` (3 tests)
-  18. `Tests\Feature\MblManagerTest` (5 tests)
-  19. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  20. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  21. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  22. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  23. `Tests\Feature\AgentNoteManagerTest` (6 tests)
-  24. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
-  25. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
-  26. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  27. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  5. `Tests\Feature\FreightTariffManagerTest` (7 tests)
+  6. `Tests\Feature\FreightOperationsTest` (6 tests)
+  7. `Tests\Feature\BookingManagerTest` (3 tests)
+  8. `Tests\Feature\AirFreightManagerTest` (5 tests)
+  9. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
+  10. `Tests\Feature\JobClosingManagerTest` (5 tests)
+  11. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
+  12. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
+  13. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
+  14. `Tests\Feature\CarrierIntegrationManagerTest` (7 tests)
+  15. `Tests\Feature\CfsWarehouseManagerTest` (7 tests)
+  16. `Tests\Feature\TransportOrderTest` (3 tests)
+  17. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  18. `Tests\Feature\HblManagerTest` (3 tests)
+  19. `Tests\Feature\MblManagerTest` (5 tests)
+  20. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  21. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  22. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  23. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  24. `Tests\Feature\AgentNoteManagerTest` (6 tests)
+  25. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
+  26. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
+  27. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  28. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 17 — Advanced Rate Management & Multi-Modal Tariff Matrix:**
-   - Multi-modal buying & selling rate tariffs, ocean freight (O/F), air freight per-kg break tables, inland trucking matrices, automated quotation auto-rating, surcharge rules (THC, BAF, LSS, CIC), and validity expiration alerts.
+1. **Stage 18 — Carrier Sailing Schedules, Vessel & Voyage Tracking & Delay Alerts:**
+   - Multi-carrier maritime and air route schedule master (Vessel, Voyage, Route, Carrier, ETD, ETA, Transit days, Cut-off deadlines).
+   - Monthly schedule import/entry, revision management, schedule calendar & table views, and automated schedule delay notification engine.
