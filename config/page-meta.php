@@ -125,6 +125,10 @@ return [
         'title' => 'Carrier Integrations & Telemetry Webhooks | Cargo FMS',
         'description' => 'Real-time ocean & air carrier API direct integrations, DCSA/IATA milestone telemetry, and webhook receiver.',
     ],
+    '/operations/schedules' => [
+        'title' => 'Carrier Sailing Schedules & Voyage Tracking | Cargo FMS',
+        'description' => 'Multi-carrier ocean sailing schedules, flight departures, cut-off management, delay alerts, and ETA synchronization.',
+    ],
     '/docs/hbl' => [
         'title' => 'House Bill of Lading (HBL / HAWB) | Cargo FMS',
         'description' => 'Issue, manage, and print international multimodal House Bills of Lading with revision tracking.',

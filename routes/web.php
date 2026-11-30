@@ -46,6 +46,7 @@ Route::prefix('operations')->name('operations.')->group(function () use ($fmsMod
     Route::get('/tracking', fn () => view('pages.operations.tracking.index', ['title' => 'Global Cargo Tracking & SOA Statement']))->name('tracking');
     Route::get('/customs-manifest', fn () => view('pages.operations.customs-manifest.index', ['title' => 'Vietnam Customs E-Manifest & EDIFACT']))->name('customs-manifest');
     Route::get('/carrier-integrations', fn () => view('pages.operations.carrier-integrations.index', ['title' => 'Carrier Integrations & Telemetry Webhooks']))->name('carrier-integrations');
+    Route::get('/schedules', fn () => view('pages.operations.schedules.index', ['title' => 'Carrier Sailing Schedules & Voyage Tracking']))->name('schedules');
 });
 
 // Customer Portal

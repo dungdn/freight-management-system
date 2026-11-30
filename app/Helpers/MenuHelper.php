@@ -39,6 +39,7 @@ class MenuHelper
                     ['name' => 'Cargo Tracking & SOA', 'path' => '/operations/tracking'],
                     ['name' => 'Customs E-Manifest', 'path' => '/operations/customs-manifest'],
                     ['name' => 'Carrier Integrations', 'path' => '/operations/carrier-integrations'],
+                    ['name' => 'Carrier Sailing Schedules', 'path' => '/operations/schedules'],
                     ['name' => 'Customer Portal', 'path' => '/portal'],
                 ],
             ],

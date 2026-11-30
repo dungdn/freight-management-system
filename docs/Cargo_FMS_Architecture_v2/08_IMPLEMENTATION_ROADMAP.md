@@ -143,6 +143,16 @@
 - [x] Official printable Freight Tariff Notice & Rate Card (Bảng Biểu Cước Vận Chuyển Quốc Tế & Phụ Phí Vận Tải)
 - [x] Interactive Livewire 3 Tariff Manager at `/sales/tariffs` with 4 KPI cards, Tariff Catalog tab, Auto-Rating Simulator tab, and Surcharges Matrix tab
 
+## Stage 18 — Carrier Sailing Schedules, Vessel & Voyage Tracking & Delay Alerts [COMPLETED & VERIFIED]
+- [x] Carrier schedule domain engine (`CarrierScheduleService`) supporting Ocean (vessel/voyage) and Air (flight number) transport modes
+- [x] Schedule architecture (`carrier_schedules` and `schedule_delay_alerts`) with atomic sequence allocation (`SCH26-xxxxx` and `DLY26-xxxxx`)
+- [x] Multi-port route tracking: POL &rarr; POD, AOD &rarr; AOA, transit duration, terminal berth assignments, and operational remarks
+- [x] Critical logistics milestones cut-off management: Shipping Instruction (SI Cut-off), Verified Gross Mass (VGM Cut-off), Container Yard gate-in (CY Cut-off), and CFS receiving cut-off
+- [x] Proactive delay detection engine: Automatically compares original vs revised ETD/ETA, calculates delay hours and days, and generates operational delay alerts
+- [x] Automatic shipment synchronization: Updates `Shipment::eta` and logs chronological milestone event (`VESSEL_DELAYED`) for all active shipments booked on the delayed voyage
+- [x] Official printable Carrier Sailing Schedule Notice & Cut-Off Advice (Bản Thông Báo Lịch Tàu Vận Chuyển Quốc Tế & Cập Nhật Lịch Trình)
+- [x] Interactive Livewire 3 Schedule Manager at `/operations/schedules` with 4 KPI cards, Schedules Grid tab, 14-Day Departure Timeline calendar view, and Delay Alerts & Impact Tracking tab
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking
