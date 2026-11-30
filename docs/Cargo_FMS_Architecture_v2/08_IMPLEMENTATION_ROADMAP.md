@@ -102,6 +102,16 @@
 - [x] One-click CSV / Excel export stream for customer profitability and financial reporting
 - [x] Interactive Livewire 3 Dashboard at `/analytics` with multi-period filters, branch scoping, and transport mode selectors
 
+## Stage 14 — Customer Self-Service Portal & Vietnam Customs VNACCS/EDIFACT E-Manifest Exchange [COMPLETED & VERIFIED]
+- [x] Customs E-Manifest domain service (`CustomsManifestService`) supporting VNACCS Ocean, VNACCS Air, and standard EDIFACT CUSCAR formats
+- [x] Pre-transmission validation checklist ensuring mandatory customs fields (conveyance, Master B/L, UN/LOCODEs, containers, weights)
+- [x] Official Vietnam National Single Window (NSW) XML generation & one-click file download
+- [x] Official UN/EDIFACT CUSCAR (Customs Cargo Report) EDI format generation & one-click file download
+- [x] National Single Window (NSW) submission gateway integration & customs approval workflow
+- [x] Official printable Vietnam Customs Cargo E-Manifest Declaration (Bản Khai Hàng Hóa Điện Tử E-Manifest Hải Quan)
+- [x] Livewire 3 Customs E-Manifest Workbench at `/operations/customs-manifest` with 4 KPI cards and detail inspect drawer
+- [x] 24/7 Customer Self-Service Portal at `/portal` for shippers and consignees: live shipment trace, digital documents locker (House B/L, D/O, A/N), account balance, and online booking inquiry submission
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking

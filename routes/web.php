@@ -43,7 +43,11 @@ Route::prefix('operations')->name('operations.')->group(function () use ($fmsMod
     Route::get('/air-freight', fn () => view('pages.operations.air-freight.index', ['title' => 'Air Freight Operations (Vận Tải Hàng Không)']))->name('air-freight');
     Route::get('/job-closing', fn () => view('pages.operations.job-closing.index', ['title' => 'Job Closing & Financial Reconciliation']))->name('job-closing');
     Route::get('/tracking', fn () => view('pages.operations.tracking.index', ['title' => 'Global Cargo Tracking & SOA Statement']))->name('tracking');
+    Route::get('/customs-manifest', fn () => view('pages.operations.customs-manifest.index', ['title' => 'Vietnam Customs E-Manifest & EDIFACT']))->name('customs-manifest');
 });
+
+// Customer Portal
+Route::get('/portal', fn () => view('pages.portal.index', ['title' => 'Customer Self-Service Portal']))->name('portal');
 
 // Documentation
 Route::prefix('docs')->name('docs.')->group(function () use ($fmsModule) {

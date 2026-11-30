@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 30 November 2026  
-> **Status:** Stage 1 through Stage 13 (Executive BI & Freight Operations Analytics) Completed & Verified (105 Feature Tests / 664 Assertions passing)  
+> **Status:** Stage 1 through Stage 14 (Customer Portal & Customs E-Manifest) Completed & Verified (111 Feature Tests / 705 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -21,6 +21,8 @@
 | **Ocean Import & DEM/DET** | `/operations/ocean-import` | `ContainerOperationsManager` | Container tracking, discharge ATA, Gate-out, DEM/DET overdue penalty calculations, empty return depot, **Printable Equipment Interchange Receipt (EIR)** | **Completed** |
 | **Job Closing & PnL** | `/operations/job-closing` | `JobClosingManager` | 2-step shipment closing: Operational Close (lock legs/cargo) & Financial Close (unbilled audit, lock PnL), **Printable Job P&L Statement (Bản Quyết Toán Lô Hàng)** | **Completed** |
 | **Cargo Tracking & SOA** | `/operations/tracking`<br>`/api/trace/{shipmentNumber}` | `GlobalTrackingManager` | Multi-modal container/BL/vessel search, chronological milestone trace timeline, public Trace API, Customer Statement of Account (SOA), **Printable Trace Status Slip & SOA Statement** | **Completed** |
+| **Customs E-Manifest** | `/operations/customs-manifest` | `CustomsManifestManager` | VNACCS & EDIFACT CUSCAR declaration generator, validation checklist, NSW gateway transmission, XML/EDI download, **Printable Vietnam Customs E-Manifest** | **Completed** |
+| **Customer Portal** | `/portal` | `CustomerSelfServicePortal` | 24/7 Shipper/Consignee portal: Live tracking, digital documents locker (B/L, D/O, A/N), account balance, online booking inquiry submission | **Completed** |
 | **House B/L (HBL / HAWB)** | `/docs/hbl` | `HblManager` | Multimodal House B/L issuance, immutable revisions, Telex release, **Printable BIMCO/FIATA B/L** | **Completed** |
 | **Master B/L (MBL / MAWB)** | `/docs/mbl` | `MblManager` | Carrier Master B/L tracking, SI confirmation, **Printable Ocean Master B/L & Consolidation Manifest** | **Completed** |
 | **Arrival Notices (A/N)** | `/docs/arrival-notices` | `ArrivalNoticeManager`| Inbound arrival notice, ETA, local charges notice, 1-click convert to D/O, **Printable A/N Layout** | **Completed** |
@@ -108,6 +110,14 @@
 - `getArApAgingSummary(?int $branchId)`: Generates AR & AP aging buckets (Current, 1-30, 31-60, 61-90, >90 days overdue).
 - `getOperationalExceptionsAndDelays(?int $branchId)`: Monitors overdue ETA arrivals without ATA, active container DEM/DET penalty charges, and pending job financial closings.
 
+### `App\Services\Edi\CustomsManifestService`
+- `createDraftManifest(Shipment $shipment, array $overrideAttributes)`: Initializes draft E-Manifest declaration with atomic `MNF26-` sequencing, conveyance data, and cargo item totals.
+- `validateManifest(CustomsManifest $manifest)`: Validates mandatory NSW declaration fields (conveyance, Master B/L, UN/LOCODEs, packages, weights).
+- `generateVnaccsXml(CustomsManifest $manifest)`: Generates official Vietnam National Single Window (NSW) XML message schema.
+- `generateEdifactCuscar(CustomsManifest $manifest)`: Generates UN/EDIFACT CUSCAR (Customs Cargo Report) EDI segment structure.
+- `submitToNationalSingleWindow(CustomsManifest $manifest)`: Transmits declaration to NSW gateway and allocates official `NSW-VN-` reception number.
+- `recordCustomsAcceptance(CustomsManifest $manifest, string $status, ?string $feedback)`: Records customs office approval and clearance timestamps.
+
 ---
 
 ## 3. Database Migrations Inventory
@@ -163,15 +173,16 @@
 49. `2026_11_29_130933_create_payments_and_receipts_tables.php`
 50. `2026_11_29_131919_create_container_trackings_table.php`
 51. `2026_11_29_132741_add_job_closing_fields_to_shipments_table.php`
+52. `2026_11_30_084600_create_customs_manifests_table.php`
 
 ---
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 23 files
-- **Total Tests Passing:** 105 tests
-- **Total Assertions Passing:** 664 assertions
-- **Test Execution Time:** ~6.96s
+- **Total Test Suites:** 24 files
+- **Total Tests Passing:** 111 tests
+- **Total Assertions Passing:** 705 assertions
+- **Test Execution Time:** ~8.21s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -184,23 +195,24 @@
   9. `Tests\Feature\JobClosingManagerTest` (5 tests)
   10. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
   11. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
-  12. `Tests\Feature\TransportOrderTest` (3 tests)
-  13. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  14. `Tests\Feature\HblManagerTest` (3 tests)
-  15. `Tests\Feature\MblManagerTest` (5 tests)
-  16. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  17. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  18. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  19. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  20. `Tests\Feature\AgentNoteManagerTest` (6 tests)
-  21. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
-  22. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
-  23. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  24. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  12. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
+  13. `Tests\Feature\TransportOrderTest` (3 tests)
+  14. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  15. `Tests\Feature\HblManagerTest` (3 tests)
+  16. `Tests\Feature\MblManagerTest` (5 tests)
+  17. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  18. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  19. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  20. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  21. `Tests\Feature\AgentNoteManagerTest` (6 tests)
+  22. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
+  23. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
+  24. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  25. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 14 — Customer Self-Service Portal & Customs VNACCS/EDIFACT E-Manifest Exchange:**
-   - External Shipper/Consignee tracking portal, self-service document downloads, and official Vietnam Customs E-Manifest (VNACCS / EDIFACT CUSCAR) declaration file generation.
+1. **Stage 15 — Carrier API Direct Integrations & Real-Time Logistics Event Webhooks:**
+   - Direct shipping line & airline container tracking APIs, automated carrier milestone webhooks, and push notifications to customer portal.

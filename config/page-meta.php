@@ -41,6 +41,14 @@ return [
         'title' => 'Operations & Executive BI Analytics | Cargo FMS',
         'description' => 'Multi-modal freight volume, throughput, profitability and AR/AP aging analytics',
     ],
+    '/operations/customs-manifest' => [
+        'title' => 'Vietnam Customs E-Manifest & EDIFACT | Cargo FMS',
+        'description' => 'NSW Vietnam National Single Window VNACCS and EDIFACT CUSCAR Manifest Declarations',
+    ],
+    '/portal' => [
+        'title' => 'Customer Self-Service Portal | Cargo FMS',
+        'description' => '24/7 Shipper and Consignee Portal for Cargo Tracking, Documents Locker and Online Bookings',
+    ],
     '/ecommerce' => [
         'title' => 'Laravel E-commerce Dashboard | TailAdmin - Laravel Dashboard Template',
         'description' => 'This is Laravel Home for TailAdmin Dashboard Template',

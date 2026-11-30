@@ -200,6 +200,11 @@ class Shipment extends Model
         return $this->hasMany(Invoice::class, 'shipment_id');
     }
 
+    public function customsManifests(): HasMany
+    {
+        return $this->hasMany(CustomsManifest::class, 'shipment_id');
+    }
+
     public function totalRevenueLocal(): float
     {
         return (float) $this->receivableCharges()->where('status', '!=', 'CANCELLED')->sum('amount_local');
