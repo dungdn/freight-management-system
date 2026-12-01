@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
-> **Audit Date:** 30 November 2026  
-> **Status:** Stage 1 through Stage 18 (Carrier Sailing Schedules, Vessel & Voyage Tracking & Delay Alerts) Completed & Verified (139 Feature Tests / 905 Assertions passing)  
+> **Audit Date:** 01 December 2026  
+> **Status:** Stage 1 through Stage 19 (Financial Accounting, Chart of Accounts TT200 & General Ledger) Completed & Verified (146 Feature Tests / 971 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -12,6 +12,7 @@
 | Module Domain | Route Path | Component / Livewire | Key Features & Printable Layouts | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Executive Dashboard** | `/dashboard` | `pages.dashboard` | Live DB KPI metrics, real-time pipeline counters, 6 latest jobs with live gross profit | **Completed** |
+| **General Ledger (GL)** | `/accounting/general-ledger` | `GeneralLedgerManager` | Vietnamese VAS TT200 Chart of Accounts, automated double-entry posting from AR/AP/Payments, manual JE & reversals, Trial Balance (S06-DN), Account Ledger, Fiscal Period lock/close, **Printable General Journal Voucher & Trial Balance S06-DN** | **Completed** |
 | **Carrier Sailing Schedules** | `/operations/schedules` | `CarrierScheduleManager` | Multi-carrier ocean & air schedules, 14-day departure timeline calendar, cut-offs (SI, VGM, CY, CFS), automated delay detection & alert engine, linked shipment ETA auto-sync, **Printable Official Carrier Sailing Schedule Notice & Cut-Off Advice** | **Completed** |
 | **Tariffs & Auto-Rating** | `/sales/tariffs` | `FreightTariffManager` | Multi-modal buying/selling tariffs, rate breaks (FCL container sizes, Air kg tiers, Trucking zones), automated rating engine, mandatory surcharges matrix (THC, BAF, LSS, FSC, SSC), simulation sandbox, **Printable Freight Tariff Notice & Rate Card** | **Completed** |
 | **Operations Analytics** | `/analytics` | `FreightAnalyticsDashboard` | Executive multi-period KPIs, customer profitability, carrier costs, trade lane throughput, AR/AP aging buckets, exceptions, **Printable Executive Management Report & CSV Export** | **Completed** |
@@ -58,6 +59,7 @@
   - `TARIFF` -> `TRF26-xxxxx`
   - `SCHEDULE` -> `SCH26-xxxxx`
   - `DELAY_ALERT` -> `DLY26-xxxxx`
+  - `JOURNAL_ENTRY` -> `JE26-xxxxx`
 
 ### `App\Services\Sales\SalesToShipmentService`
 - `createQuotation()`: Multi-currency line aggregation and tax calculations.
@@ -158,6 +160,15 @@
 - `findMatchingShipments(CarrierSchedule $schedule)`: Identifies active shipments linked to the vessel, voyage, flight number, or carrier.
 - `getScheduleKPIs(?int $companyId, ?int $branchId)`: Computes real-time executive counters for active schedules, sailing vessels, upcoming weekly departures, delayed voyages, and pending alerts.
 
+### `App\Services\Accounting\GeneralLedgerService`
+- `seedChartOfAccountsAndPeriods(?int $companyId, ?int $branchId)`: Initializes Vietnamese VAS Circular 200 Chart of Accounts (`1111`, `1121`, `131`, `1331`, `331`, `33311`, `411`, `5113`, `632`, `642`, `911`), 12 monthly fiscal periods, and baseline opening/operating entries.
+- `createJournalEntry(array $header, array $lines, bool $autoPost)`: Double-entry journal engine enforcing strict `Debit === Credit` balance validation, open fiscal period checks, and atomic `JE26-xxxxx` numbering.
+- `postJournalEntry(JournalEntry $entry)` & `reverseJournalEntry(JournalEntry $entry, ?string $reason)`: Posts draft entries and creates mirror offsetting reversal entries.
+- `autoPostFromInvoice(Invoice $invoice)` & `autoPostFromPayment(Payment $payment)`: Idempotent auto-posting bridges from Customer Invoices (AR), Vendor Bills (AP), and Cash/Bank Vouchers directly into the General Ledger.
+- `syncUnpostedOperationalDocuments(?int $companyId)`: Batch synchronizes unposted AR/AP invoices and payment vouchers into General Ledger entries.
+- `getTrialBalance(?string $periodCode, ?int $companyId)` & `getAccountLedger(int $glAccountId, ?string $periodCode)`: Computes period & closing debit/credit Trial Balance (Mẫu S06-DN) with balance verification and detailed account running balances.
+- `toggleFiscalPeriodStatus(FiscalPeriod $period, string $newStatus)`: Controls period `OPEN`, `LOCKED`, and `CLOSED` statuses to block retroactive postings.
+
 ---
 
 ## 3. Database Migrations Inventory
@@ -218,15 +229,16 @@
 54. `2026_11_30_032215_create_cfs_warehouse_tables.php`
 55. `2026_11_30_091950_create_freight_tariffs_and_surcharges_tables.php`
 56. `2026_11_30_160000_create_carrier_schedules_and_delay_alerts_tables.php`
+57. `2026_12_01_100000_create_financial_accounting_tables.php`
 
 ---
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 28 files
-- **Total Tests Passing:** 139 tests
-- **Total Assertions Passing:** 905 assertions
-- **Test Execution Time:** ~9.97s
+- **Total Test Suites:** 29 files
+- **Total Tests Passing:** 146 tests
+- **Total Assertions Passing:** 971 assertions
+- **Test Execution Time:** ~9.36s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -234,35 +246,36 @@
   4. `Tests\Feature\QuotationManagerTest` (4 tests)
   5. `Tests\Feature\FreightTariffManagerTest` (7 tests)
   6. `Tests\Feature\CarrierScheduleManagerTest` (7 tests)
-  7. `Tests\Feature\FreightOperationsTest` (6 tests)
-  8. `Tests\Feature\BookingManagerTest` (3 tests)
-  9. `Tests\Feature\AirFreightManagerTest` (5 tests)
-  10. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
-  11. `Tests\Feature\JobClosingManagerTest` (5 tests)
-  12. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
-  13. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
-  14. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
-  15. `Tests\Feature\CarrierIntegrationManagerTest` (7 tests)
-  16. `Tests\Feature\CfsWarehouseManagerTest` (7 tests)
-  17. `Tests\Feature\TransportOrderTest` (3 tests)
-  18. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  19. `Tests\Feature\HblManagerTest` (3 tests)
-  20. `Tests\Feature\MblManagerTest` (5 tests)
-  21. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  22. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  23. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  24. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  25. `Tests\Feature\AgentNoteManagerTest` (6 tests)
-  26. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
-  27. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
-  28. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  29. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  7. `Tests\Feature\GeneralLedgerManagerTest` (7 tests)
+  8. `Tests\Feature\FreightOperationsTest` (6 tests)
+  9. `Tests\Feature\BookingManagerTest` (3 tests)
+  10. `Tests\Feature\AirFreightManagerTest` (5 tests)
+  11. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
+  12. `Tests\Feature\JobClosingManagerTest` (5 tests)
+  13. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
+  14. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
+  15. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
+  16. `Tests\Feature\CarrierIntegrationManagerTest` (7 tests)
+  17. `Tests\Feature\CfsWarehouseManagerTest` (7 tests)
+  18. `Tests\Feature\TransportOrderTest` (3 tests)
+  19. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  20. `Tests\Feature\HblManagerTest` (3 tests)
+  21. `Tests\Feature\MblManagerTest` (5 tests)
+  22. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  23. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  24. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  25. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  26. `Tests\Feature\AgentNoteManagerTest` (6 tests)
+  27. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
+  28. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
+  29. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  30. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 19 — Financial Accounting, Chart of Accounts & General Ledger (GL):**
-   - Vietnamese Chart of Accounts (Hệ Thống Tài Khoản Kế Toán Thông Tư 200/133: 111, 112, 131, 331, 511, 627, 642, 911).
-   - Automated journal entry posting from customer invoices, vendor bills, and cash/bank payments.
-   - Double-entry balance verification, trial balance, and fiscal period closing.
+1. **Stage 20 — Statutory Financial Statements (P&L, Balance Sheet), VAT Tax Reports & Bank Reconciliation:**
+   - Income Statement (Báo Cáo Kết Quả Hoạt Động Kinh Doanh - Mẫu B02-DN) and Balance Sheet (Bảng Cân Đối Kế Toán - Mẫu B01-DN) generated directly from General Ledger balances.
+   - Input/Output VAT Tax Declaration Tables (Bảng Kê Hóa Đơn GTGT Mua Vào / Bán Ra) for Vietnam Tax Authority reporting.
+   - Cash & Bank Statement Reconciliation workbench matching book ledger vs bank statement lines.

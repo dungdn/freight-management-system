@@ -165,6 +165,7 @@ class CommercialMasterSeeder extends Seeder
             ['document_type' => 'TARIFF', 'prefix' => 'TRF26-', 'padding' => 5],
             ['document_type' => 'SCHEDULE', 'prefix' => 'SCH26-', 'padding' => 5],
             ['document_type' => 'DELAY_ALERT', 'prefix' => 'DLY26-', 'padding' => 5],
+            ['document_type' => 'JOURNAL_ENTRY', 'prefix' => 'JE26-', 'padding' => 5],
         ];
 
         foreach ($docTypes as $dt) {

@@ -153,6 +153,16 @@
 - [x] Official printable Carrier Sailing Schedule Notice & Cut-Off Advice (Bản Thông Báo Lịch Tàu Vận Chuyển Quốc Tế & Cập Nhật Lịch Trình)
 - [x] Interactive Livewire 3 Schedule Manager at `/operations/schedules` with 4 KPI cards, Schedules Grid tab, 14-Day Departure Timeline calendar view, and Delay Alerts & Impact Tracking tab
 
+## Stage 19 — Financial Accounting, Chart of Accounts & General Ledger (GL) [COMPLETED & VERIFIED]
+- [x] General Ledger domain engine (`GeneralLedgerService`) with Vietnamese VAS Circular 200/2014/TT-BTC Chart of Accounts (`1111`, `1121`, `131`, `1331`, `331`, `33311`, `411`, `5113`, `515`, `632`, `635`, `642`, `911`)
+- [x] Financial accounting database architecture (`gl_accounts`, `fiscal_periods`, `journal_entries`, `journal_entry_lines`) with atomic sequential numbering (`JE26-xxxxx`)
+- [x] Strict double-entry validation engine ensuring `Total Debit === Total Credit` on every manual or automated journal entry, plus Draft &rarr; Posted &rarr; Reversed lifecycle
+- [x] Automated idempotent posting bridges (`autoPostFromInvoice`, `autoPostFromPayment`, `syncUnpostedOperationalDocuments`) linking AR Customer Invoices, AP Vendor Bills, and Cash/Bank Vouchers into GL
+- [x] Double-entry Trial Balance (`getTrialBalance`) and chronological Account Ledger with running balances (`getAccountLedger`)
+- [x] Fiscal period close/lock controls (`OPEN`, `LOCKED`, `CLOSED`) preventing retroactive entries in locked periods
+- [x] Official printable General Journal Voucher (Phiếu Kế Toán Tổng Hợp — Mẫu 01-PKT/TT200) & Trial Balance Report (Bảng Cân Đối Số Phát Sinh — Mẫu S06-DN)
+- [x] Interactive Livewire 3 General Ledger Workbench at `/accounting/general-ledger` with 4 KPI cards, General Journal, Trial Balance, Chart of Accounts, and Fiscal Periods tabs
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking

@@ -84,6 +84,7 @@ Route::prefix('accounting')->name('accounting.')->group(function () use ($fmsMod
     Route::get('/invoices', fn () => view('pages.billing.invoices.index', ['title' => 'Customer Invoices (AR)']))->name('invoices');
     Route::get('/payables', fn () => view('pages.accounting.payables.index', ['title' => 'Carrier & Vendor Payables Matching (AP)']))->name('payables');
     Route::get('/payments', fn () => view('pages.accounting.payments.index', ['title' => 'Receipts & Bank Payments (Thu Chi Quỹ & Ngân Hàng)']))->name('payments');
+    Route::get('/general-ledger', fn () => view('pages.accounting.general-ledger.index', ['title' => 'General Ledger & Chart of Accounts (Sổ Cái & Kế Toán Tổng Hợp)']))->name('general-ledger');
 });
 
 // 3. Master Data & System
