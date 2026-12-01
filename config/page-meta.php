@@ -209,4 +209,24 @@ return [
         'title' => 'Document Numbering Sequences | Cargo FMS',
         'description' => 'Atomic sequential document numbering rules with yearly reset policies for shipments, B/Ls, invoices, and journals.',
     ],
+    '/sales/inquiries' => [
+        'title' => 'Customer Inquiries (CRM Pipeline) | Cargo FMS',
+        'description' => 'Capture shipper freight inquiries across ocean, air, and road modes and convert directly into formal quotations.',
+    ],
+    '/sales/orders' => [
+        'title' => 'Sales Orders & Operations Turnover | Cargo FMS',
+        'description' => 'Track confirmed sales orders and execute 1-click turnover into active operational freight shipments.',
+    ],
+    '/master/credit-profiles' => [
+        'title' => 'Partner Credit Profiles & Risk Limits | Cargo FMS',
+        'description' => 'Manage customer credit limits, credit days, currency rules, and credit hold controls.',
+    ],
+    '/master/sales-assignments' => [
+        'title' => 'Partner Sales Assignments | Cargo FMS',
+        'description' => 'Assign primary and secondary sales executives to business partner accounts.',
+    ],
+    '/billing/charges' => [
+        'title' => 'Shipment Charges & Costing Matrix | Cargo FMS',
+        'description' => 'Centralized receivable (AR) and payable (AP) shipment charge ledger with currency conversion and margin tracking.',
+    ],
 ];

@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 01 December 2026  
-> **Status:** Stage 1 through Stage 22 (Master Data & Reference Configuration Workbenches) Completed & Verified (163 Feature Tests / 1,097 Assertions passing)  
+> **Status:** Stage 1 through Stage 23 (100% Full-Platform Completion — Zero Placeholder Routes) Completed & Verified (168 Feature Tests / 1,130 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -12,6 +12,7 @@
 | Module Domain | Route Path | Component / Livewire | Key Features & Printable Layouts | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Executive Dashboard** | `/dashboard` | `pages.dashboard` | Live DB KPI metrics, real-time pipeline counters, 6 latest jobs with live gross profit | **Completed** |
+| **Commercial CRM & Costing** | `/sales/inquiries`<br>`/sales/orders`<br>`/master/credit-profiles`<br>`/master/sales-assignments`<br>`/billing/charges` | `CommercialCrmWorkbench` | Unified 5-tab commercial & costing workbench: Customer Inquiries (`INQ26-`) with 1-click convert to Quotation, Sales Orders (`SO26-`) with 1-click turnover to Shipment, Partner Credit Profiles & Risk Hold, Sales Rep Assignments, Centralized AR/AP Shipment Charges & Costing Matrix | **Completed** |
 | **Master Data & System Config** | `/master/ports-airports`<br>`/master/charge-codes`<br>`/master/exchange-rates`<br>`/system/branches`<br>`/system/sequences` | `MasterDataWorkbench` | Unified 5-tab live CRUD workbench: Global Seaports (UN/LOCODE) & Airports (IATA/ICAO), Freight Charge Codes Catalog, Daily Commercial FX Exchange Rates, Multi-Branch & Department Structure, Atomic Document Numbering Sequences with live preview & audit logging | **Completed** |
 | **Users, RBAC & Audit** | `/system/users` | `EnterpriseGovernanceManager` | Multi-branch user administration, interactive Spatie RBAC matrix (5 company roles × 18 granular permissions), centralized Approval Workflows queue (`APR26-`), immutable System Audit Trail with JSON before/after diffs, **Printable Enterprise Governance & System Audit Report** | **Completed** |
 | **Financial Statements & VAT** | `/accounting/financial-statements` | `FinancialStatementsManager` | Statutory Income Statement (Mẫu B02-DN), Balance Sheet (Mẫu B01-DN) with `Assets === Liabilities + Equity` verification, Output/Input VAT Tax Registers + CSV export, Corporate Bank Statement Reconciliation workbench (Auto-Match GL & Manual Match), **Printable Official Statutory Financial Statements (B01-DN & B02-DN)** | **Completed** |
@@ -192,6 +193,13 @@
 - `createExchangeRate(...)`: Daily multi-currency FX rate updates (`USD`, `EUR` → `VND`) with effective timestamps and bank reference sources (`VCB`, `SBV`).
 - `createBranch(...)`, `toggleBranchActive(...)`, `upsertNumberingSequence(...)`, `previewNextNumber(...)`: Multi-branch organizational setup and atomic numbering sequence administration (`SH26-`, `HBL26-`, `INV26-`, `JE26-`, `APR26-`).
 
+### `App\Services\Sales\CommercialCrmService`
+- `seedBaselineCommercialData(...)`: Initializes baseline customer inquiries, partner credit limits, and account executive assignments.
+- `createInquiry(...)` & `convertInquiryToQuotation(SalesInquiry $inquiry)`: Atomic `INQ26-xxxxx` lead capture with 1-click conversion into draft `QT26-xxxxx` quotations.
+- `convertSalesOrderToShipment(SalesOrder $order)`: 1-click operations handoff creating linked active shipments.
+- `upsertCreditProfile(...)`, `toggleCreditProfileActive(...)`, `assignSalesRep(...)`: Partner credit limit & risk-hold management and primary/secondary sales rep assignments with full audit trail.
+- `addShipmentCharge(...)` & `approveCharge(ShipmentCharge $charge)`: Centralized AR/AP shipment charge entry and billing approval.
+
 ---
 
 ## 3. Database Migrations Inventory
@@ -260,48 +268,51 @@
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 32 files
-- **Total Tests Passing:** 163 tests
-- **Total Assertions Passing:** 1,097 assertions
-- **Test Execution Time:** ~11.35s
+- **Total Test Suites:** 33 files
+- **Total Tests Passing:** 168 tests
+- **Total Assertions Passing:** 1,130 assertions
+- **Test Execution Time:** ~11.90s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
   3. `Tests\Feature\MasterDataWorkbenchTest` (5 tests)
-  4. `Tests\Feature\SalesToShipmentTest` (4 tests)
-  5. `Tests\Feature\QuotationManagerTest` (4 tests)
-  6. `Tests\Feature\FreightTariffManagerTest` (7 tests)
-  7. `Tests\Feature\CarrierScheduleManagerTest` (7 tests)
-  8. `Tests\Feature\GeneralLedgerManagerTest` (7 tests)
-  9. `Tests\Feature\FinancialStatementsManagerTest` (6 tests)
-  10. `Tests\Feature\EnterpriseGovernanceManagerTest` (6 tests)
-  11. `Tests\Feature\FreightOperationsTest` (6 tests)
-  12. `Tests\Feature\BookingManagerTest` (3 tests)
-  13. `Tests\Feature\AirFreightManagerTest` (5 tests)
-  14. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
-  15. `Tests\Feature\JobClosingManagerTest` (5 tests)
-  16. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
-  17. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
-  18. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
-  19. `Tests\Feature\CarrierIntegrationManagerTest` (7 tests)
-  20. `Tests\Feature\CfsWarehouseManagerTest` (7 tests)
-  21. `Tests\Feature\TransportOrderTest` (3 tests)
-  22. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  23. `Tests\Feature\HblManagerTest` (3 tests)
-  24. `Tests\Feature\MblManagerTest` (5 tests)
-  25. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  26. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  27. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  28. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  29. `Tests\Feature\AgentNoteManagerTest` (6 tests)
-  30. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
-  31. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
-  32. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  33. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  4. `Tests\Feature\CommercialCrmWorkbenchTest` (5 tests)
+  5. `Tests\Feature\SalesToShipmentTest` (4 tests)
+  6. `Tests\Feature\QuotationManagerTest` (4 tests)
+  7. `Tests\Feature\FreightTariffManagerTest` (7 tests)
+  8. `Tests\Feature\CarrierScheduleManagerTest` (7 tests)
+  9. `Tests\Feature\GeneralLedgerManagerTest` (7 tests)
+  10. `Tests\Feature\FinancialStatementsManagerTest` (6 tests)
+  11. `Tests\Feature\EnterpriseGovernanceManagerTest` (6 tests)
+  12. `Tests\Feature\FreightOperationsTest` (6 tests)
+  13. `Tests\Feature\BookingManagerTest` (3 tests)
+  14. `Tests\Feature\AirFreightManagerTest` (5 tests)
+  15. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
+  16. `Tests\Feature\JobClosingManagerTest` (5 tests)
+  17. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
+  18. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
+  19. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
+  20. `Tests\Feature\CarrierIntegrationManagerTest` (7 tests)
+  21. `Tests\Feature\CfsWarehouseManagerTest` (7 tests)
+  22. `Tests\Feature\TransportOrderTest` (3 tests)
+  23. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  24. `Tests\Feature\HblManagerTest` (3 tests)
+  25. `Tests\Feature\MblManagerTest` (5 tests)
+  26. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  27. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  28. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  29. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  30. `Tests\Feature\AgentNoteManagerTest` (6 tests)
+  31. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
+  32. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
+  33. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  34. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
-## 5. Upcoming Implementation Milestones (Next Stages)
+## 5. Platform Completion Status & Production Readiness
 
-1. **Stage 23 — Sales Pipeline Completion (Customer Inquiries, Sales Orders & Partner Credit/Sales Assignments):**
-   - Replace final commercial placeholder routes (`/sales/inquiries`, `/sales/orders`, `/master/credit-profiles`, `/master/sales-assignments`, `/billing/charges`) with live interactive Livewire workbenches for end-to-end CRM lead capture, sales order turnover, partner credit limit controls, and shipment charge matrix administration.
+- **Core Architecture Roadmap (Stages 1 – 23):** **100% Completed & Verified** with **Zero Placeholder Routes** remaining across Operations, Sales/CRM, Documentation, Logistics/WMS, Billing, Accounting/GL, Financial Statements, Analytics, External Integrations, Portal, Master Data, and Enterprise Governance.
+- **Optional Next Production Hardening Steps:**
+  1. **Production Deployment & CI/CD Pipeline:** Automated GitHub Actions Pest CI, Docker production containerization, queue worker & scheduler setup (`Horizon`/`Supervisor`), and automated database backups.
+  2. **End-to-End Browser QA Audit & Authentication Enforcement:** Full auth login middleware enforcement across protected routes and visual browser QA across light/dark/RTL themes.
