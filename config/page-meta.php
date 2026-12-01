@@ -165,6 +165,10 @@ return [
         'title' => 'General Ledger & Chart of Accounts (Sổ Cái & TT200) | Cargo FMS',
         'description' => 'Vietnamese VAS Circular 200 Chart of Accounts, automated double-entry journal posting from AR/AP/Payments, Trial Balance S06-DN, and fiscal period closing.',
     ],
+    '/accounting/financial-statements' => [
+        'title' => 'Financial Statements (B01-DN/B02-DN), VAT & Bank Recon | Cargo FMS',
+        'description' => 'Statutory Vietnamese Income Statement B02-DN, Balance Sheet B01-DN, Input/Output VAT Tax Declaration reports, and Bank Statement Reconciliation workbench.',
+    ],
     '/docs/arrival-notices' => [
         'title' => 'Arrival Notices (A/N - Giấy Báo Hàng Đến) | Cargo FMS',
         'description' => 'Dispatch automated Arrival Notices with vessel schedule, cargo particulars, and import charge breakdowns.',

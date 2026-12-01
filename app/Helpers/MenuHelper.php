@@ -86,6 +86,7 @@ class MenuHelper
                     ['name' => 'Carrier Payables', 'path' => '/accounting/payables'],
                     ['name' => 'Receipts & Payments', 'path' => '/accounting/payments'],
                     ['name' => 'General Ledger (GL)', 'path' => '/accounting/general-ledger'],
+                    ['name' => 'Financial Statements & VAT', 'path' => '/accounting/financial-statements'],
                 ],
             ],
         ];

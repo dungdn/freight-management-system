@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 01 December 2026  
-> **Status:** Stage 1 through Stage 19 (Financial Accounting, Chart of Accounts TT200 & General Ledger) Completed & Verified (146 Feature Tests / 971 Assertions passing)  
+> **Status:** Stage 1 through Stage 20 (Statutory Financial Statements B01-DN/B02-DN, VAT Tax Reports & Bank Reconciliation) Completed & Verified (152 Feature Tests / 1,016 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -12,6 +12,7 @@
 | Module Domain | Route Path | Component / Livewire | Key Features & Printable Layouts | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Executive Dashboard** | `/dashboard` | `pages.dashboard` | Live DB KPI metrics, real-time pipeline counters, 6 latest jobs with live gross profit | **Completed** |
+| **Financial Statements & VAT** | `/accounting/financial-statements` | `FinancialStatementsManager` | Statutory Income Statement (Mẫu B02-DN), Balance Sheet (Mẫu B01-DN) with `Assets === Liabilities + Equity` verification, Output/Input VAT Tax Registers + CSV export, Corporate Bank Statement Reconciliation workbench (Auto-Match GL & Manual Match), **Printable Official Statutory Financial Statements (B01-DN & B02-DN)** | **Completed** |
 | **General Ledger (GL)** | `/accounting/general-ledger` | `GeneralLedgerManager` | Vietnamese VAS TT200 Chart of Accounts, automated double-entry posting from AR/AP/Payments, manual JE & reversals, Trial Balance (S06-DN), Account Ledger, Fiscal Period lock/close, **Printable General Journal Voucher & Trial Balance S06-DN** | **Completed** |
 | **Carrier Sailing Schedules** | `/operations/schedules` | `CarrierScheduleManager` | Multi-carrier ocean & air schedules, 14-day departure timeline calendar, cut-offs (SI, VGM, CY, CFS), automated delay detection & alert engine, linked shipment ETA auto-sync, **Printable Official Carrier Sailing Schedule Notice & Cut-Off Advice** | **Completed** |
 | **Tariffs & Auto-Rating** | `/sales/tariffs` | `FreightTariffManager` | Multi-modal buying/selling tariffs, rate breaks (FCL container sizes, Air kg tiers, Trucking zones), automated rating engine, mandatory surcharges matrix (THC, BAF, LSS, FSC, SSC), simulation sandbox, **Printable Freight Tariff Notice & Rate Card** | **Completed** |
@@ -169,6 +170,12 @@
 - `getTrialBalance(?string $periodCode, ?int $companyId)` & `getAccountLedger(int $glAccountId, ?string $periodCode)`: Computes period & closing debit/credit Trial Balance (Mẫu S06-DN) with balance verification and detailed account running balances.
 - `toggleFiscalPeriodStatus(FiscalPeriod $period, string $newStatus)`: Controls period `OPEN`, `LOCKED`, and `CLOSED` statuses to block retroactive postings.
 
+### `App\Services\Accounting\FinancialStatementsService`
+- `getIncomeStatement(?string $periodCode, ?int $companyId)`: Generates statutory Income Statement (Mẫu B02-DN / TT200) directly from posted GL balances (Revenue `5113`, COGS `632`, Gross Profit, FX `515`/`635`, SG&A `642`, Operating Profit, 20% CIT, Net Profit, Margins).
+- `getBalanceSheet(?string $periodCode, ?int $companyId)`: Generates statutory Balance Sheet (Mẫu B01-DN / TT200) classifying Assets (`111`, `112`, `131`, `1331`), Liabilities (`331`, `33311`), and Equity (`411`, `421` + current earnings) with strict `Assets === Liabilities + Equity` balance check.
+- `getVatTaxReport(?string $periodCode, ?int $companyId)` & `buildVatReportCsv(...)`: Compiles Input & Output VAT Tax Declaration registers, reconciles against GL `33311`/`1331`, calculates net VAT payable/deductible, and exports UTF-8 BOM CSV for HTKK/Excel.
+- `seedBaselineBankAccountsAndStatements(...)`, `addBankStatementLine(...)`, `autoMatchBankStatements(int $bankAccountId)`, `manualMatchStatementLine(...)`, `unmatchStatementLine(...)`, `getBankReconciliationSummary(int $bankAccountId)`: End-to-end corporate bank statement reconciliation matching bank statement credits/debits against posted GL `1121`/`1122` entries.
+
 ---
 
 ## 3. Database Migrations Inventory
@@ -230,15 +237,16 @@
 55. `2026_11_30_091950_create_freight_tariffs_and_surcharges_tables.php`
 56. `2026_11_30_160000_create_carrier_schedules_and_delay_alerts_tables.php`
 57. `2026_12_01_100000_create_financial_accounting_tables.php`
+58. `2026_12_01_110000_create_bank_reconciliation_tables.php`
 
 ---
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 29 files
-- **Total Tests Passing:** 146 tests
-- **Total Assertions Passing:** 971 assertions
-- **Test Execution Time:** ~9.36s
+- **Total Test Suites:** 30 files
+- **Total Tests Passing:** 152 tests
+- **Total Assertions Passing:** 1,016 assertions
+- **Test Execution Time:** ~10.26s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -247,35 +255,36 @@
   5. `Tests\Feature\FreightTariffManagerTest` (7 tests)
   6. `Tests\Feature\CarrierScheduleManagerTest` (7 tests)
   7. `Tests\Feature\GeneralLedgerManagerTest` (7 tests)
-  8. `Tests\Feature\FreightOperationsTest` (6 tests)
-  9. `Tests\Feature\BookingManagerTest` (3 tests)
-  10. `Tests\Feature\AirFreightManagerTest` (5 tests)
-  11. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
-  12. `Tests\Feature\JobClosingManagerTest` (5 tests)
-  13. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
-  14. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
-  15. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
-  16. `Tests\Feature\CarrierIntegrationManagerTest` (7 tests)
-  17. `Tests\Feature\CfsWarehouseManagerTest` (7 tests)
-  18. `Tests\Feature\TransportOrderTest` (3 tests)
-  19. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  20. `Tests\Feature\HblManagerTest` (3 tests)
-  21. `Tests\Feature\MblManagerTest` (5 tests)
-  22. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  23. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  24. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  25. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  26. `Tests\Feature\AgentNoteManagerTest` (6 tests)
-  27. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
-  28. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
-  29. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  30. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  8. `Tests\Feature\FinancialStatementsManagerTest` (6 tests)
+  9. `Tests\Feature\FreightOperationsTest` (6 tests)
+  10. `Tests\Feature\BookingManagerTest` (3 tests)
+  11. `Tests\Feature\AirFreightManagerTest` (5 tests)
+  12. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
+  13. `Tests\Feature\JobClosingManagerTest` (5 tests)
+  14. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
+  15. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
+  16. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
+  17. `Tests\Feature\CarrierIntegrationManagerTest` (7 tests)
+  18. `Tests\Feature\CfsWarehouseManagerTest` (7 tests)
+  19. `Tests\Feature\TransportOrderTest` (3 tests)
+  20. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  21. `Tests\Feature\HblManagerTest` (3 tests)
+  22. `Tests\Feature\MblManagerTest` (5 tests)
+  23. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  24. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  25. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  26. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  27. `Tests\Feature\AgentNoteManagerTest` (6 tests)
+  28. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
+  29. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
+  30. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  31. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 20 — Statutory Financial Statements (P&L, Balance Sheet), VAT Tax Reports & Bank Reconciliation:**
-   - Income Statement (Báo Cáo Kết Quả Hoạt Động Kinh Doanh - Mẫu B02-DN) and Balance Sheet (Bảng Cân Đối Kế Toán - Mẫu B01-DN) generated directly from General Ledger balances.
-   - Input/Output VAT Tax Declaration Tables (Bảng Kê Hóa Đơn GTGT Mua Vào / Bán Ra) for Vietnam Tax Authority reporting.
-   - Cash & Bank Statement Reconciliation workbench matching book ledger vs bank statement lines.
+1. **Stage 21 — Enterprise Security, RBAC Permissions Matrix, Approval Workflows & System Audit Trail:**
+   - Granular Role & Permission management console (Admin, Operations, Sales, Documentation, Finance, Branch Manager) backed by Spatie RBAC.
+   - Multi-branch user access scoping and approval threshold rules (Quotation discount approval, AP Vendor Bill disbursement approval, Job Reopen approval).
+   - Comprehensive System Activity & Audit Trail log tracking critical commercial, operational, and financial mutations.

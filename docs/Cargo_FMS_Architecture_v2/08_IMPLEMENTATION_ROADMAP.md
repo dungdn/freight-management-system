@@ -163,6 +163,15 @@
 - [x] Official printable General Journal Voucher (Phiếu Kế Toán Tổng Hợp — Mẫu 01-PKT/TT200) & Trial Balance Report (Bảng Cân Đối Số Phát Sinh — Mẫu S06-DN)
 - [x] Interactive Livewire 3 General Ledger Workbench at `/accounting/general-ledger` with 4 KPI cards, General Journal, Trial Balance, Chart of Accounts, and Fiscal Periods tabs
 
+## Stage 20 — Statutory Financial Statements (P&L, Balance Sheet), VAT Tax Reports & Bank Reconciliation [COMPLETED & VERIFIED]
+- [x] Financial Statements & Reconciliation domain engine (`FinancialStatementsService`) built atop the General Ledger
+- [x] Statutory Income Statement (Báo Cáo Kết Quả Hoạt Động Kinh Doanh — Mẫu B02-DN / TT200): Revenue, COGS, Gross Profit, FX Financial Income/Expense, SG&A, Operating Profit, 20% Estimated CIT, Net Profit, and margin metrics
+- [x] Statutory Balance Sheet (Bảng Cân Đối Kế Toán — Mẫu B01-DN / TT200): Assets, Liabilities, and Equity with current-period undistributed earnings ensuring `Total Assets === Total Liabilities + Equity`
+- [x] Vietnam VAT Tax Declaration Reports (`getVatTaxReport`): Input & Output VAT invoice registers reconciled with GL `33311`/`1331`, net VAT payable/deductible position, and one-click UTF-8 BOM CSV export for HTKK/Excel
+- [x] Corporate Bank Reconciliation workbench (`bank_accounts`, `bank_statement_lines`): Automated matching (`autoMatchBankStatements`) against posted GL `1121`/`1122` entries, manual reconciliation/unmatch controls, and Book vs Bank variance tracking
+- [x] Official printable Statutory Financial Statements package (Mẫu B01-DN & B02-DN / TT200) with legal headers and 3 executive signature blocks
+- [x] Interactive Livewire 3 Financial Statements Workbench at `/accounting/financial-statements` with 4 KPI cards, P&L B02-DN, Balance Sheet B01-DN, VAT Reports, and Bank Reconciliation tabs
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking
