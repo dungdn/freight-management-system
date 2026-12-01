@@ -185,4 +185,8 @@ return [
         'title' => 'CFS Warehouse & Container Stuffing Management | Cargo FMS',
         'description' => 'Container Freight Station (CFS) cargo receiving, physical tally sheets, rack and bin location allocation, container stuffing consolidation, and storage fee calculations.',
     ],
+    '/system/users' => [
+        'title' => 'Users, RBAC Permissions, Approvals & Audit Trail | Cargo FMS',
+        'description' => 'Enterprise user administration, multi-branch access control, interactive Spatie RBAC permissions matrix, centralized approval workflows, and immutable system audit trail.',
+    ],
 ];

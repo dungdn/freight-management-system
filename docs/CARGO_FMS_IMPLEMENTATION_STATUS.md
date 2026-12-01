@@ -1,7 +1,7 @@
 # Cargo FMS – Freight Operations Platform Implementation Status
 
 > **Audit Date:** 01 December 2026  
-> **Status:** Stage 1 through Stage 20 (Statutory Financial Statements B01-DN/B02-DN, VAT Tax Reports & Bank Reconciliation) Completed & Verified (152 Feature Tests / 1,016 Assertions passing)  
+> **Status:** Stage 1 through Stage 21 (Enterprise Security, RBAC Permissions Matrix, Approval Workflows & System Audit Trail) Completed & Verified (158 Feature Tests / 1,063 Assertions passing)  
 > **Stack:** Laravel 12 · Tailwind CSS v4 · Alpine.js · Livewire 3 · Pest PHP · MySQL  
 > **Repository Branch:** `develop`
 
@@ -12,6 +12,7 @@
 | Module Domain | Route Path | Component / Livewire | Key Features & Printable Layouts | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | **Executive Dashboard** | `/dashboard` | `pages.dashboard` | Live DB KPI metrics, real-time pipeline counters, 6 latest jobs with live gross profit | **Completed** |
+| **Users, RBAC & Audit** | `/system/users` | `EnterpriseGovernanceManager` | Multi-branch user administration, interactive Spatie RBAC matrix (5 company roles × 18 granular permissions), centralized Approval Workflows queue (`APR26-`), immutable System Audit Trail with JSON before/after diffs, **Printable Enterprise Governance & System Audit Report** | **Completed** |
 | **Financial Statements & VAT** | `/accounting/financial-statements` | `FinancialStatementsManager` | Statutory Income Statement (Mẫu B02-DN), Balance Sheet (Mẫu B01-DN) with `Assets === Liabilities + Equity` verification, Output/Input VAT Tax Registers + CSV export, Corporate Bank Statement Reconciliation workbench (Auto-Match GL & Manual Match), **Printable Official Statutory Financial Statements (B01-DN & B02-DN)** | **Completed** |
 | **General Ledger (GL)** | `/accounting/general-ledger` | `GeneralLedgerManager` | Vietnamese VAS TT200 Chart of Accounts, automated double-entry posting from AR/AP/Payments, manual JE & reversals, Trial Balance (S06-DN), Account Ledger, Fiscal Period lock/close, **Printable General Journal Voucher & Trial Balance S06-DN** | **Completed** |
 | **Carrier Sailing Schedules** | `/operations/schedules` | `CarrierScheduleManager` | Multi-carrier ocean & air schedules, 14-day departure timeline calendar, cut-offs (SI, VGM, CY, CFS), automated delay detection & alert engine, linked shipment ETA auto-sync, **Printable Official Carrier Sailing Schedule Notice & Cut-Off Advice** | **Completed** |
@@ -61,6 +62,7 @@
   - `SCHEDULE` -> `SCH26-xxxxx`
   - `DELAY_ALERT` -> `DLY26-xxxxx`
   - `JOURNAL_ENTRY` -> `JE26-xxxxx`
+  - `APPROVAL_REQUEST` -> `APR26-xxxxx`
 
 ### `App\Services\Sales\SalesToShipmentService`
 - `createQuotation()`: Multi-currency line aggregation and tax calculations.
@@ -176,6 +178,13 @@
 - `getVatTaxReport(?string $periodCode, ?int $companyId)` & `buildVatReportCsv(...)`: Compiles Input & Output VAT Tax Declaration registers, reconciles against GL `33311`/`1331`, calculates net VAT payable/deductible, and exports UTF-8 BOM CSV for HTKK/Excel.
 - `seedBaselineBankAccountsAndStatements(...)`, `addBankStatementLine(...)`, `autoMatchBankStatements(int $bankAccountId)`, `manualMatchStatementLine(...)`, `unmatchStatementLine(...)`, `getBankReconciliationSummary(int $bankAccountId)`: End-to-end corporate bank statement reconciliation matching bank statement credits/debits against posted GL `1121`/`1122` entries.
 
+### `App\Services\System\EnterpriseGovernanceService`
+- `seedGovernanceBaseline(?int $companyId, ?int $branchId)`: Initializes 18 granular permissions across 5 functional groups (`Sales`, `Operations`, `Documentation & WMS`, `Finance & Accounting`, `Governance`), maps defaults to the 5 Spatie team-scoped roles, and seeds baseline approval workflows and audit logs.
+- `createUserWithAccess(array $data)` & `updateUserRoleAndBranches(User $user, string $roleName, array $branchIds, bool $isActive)`: Manages enterprise accounts with `UserCompanyAccess`, multi-branch `UserBranchAccess`, and Spatie Role assignment under `company_id` team scope.
+- `toggleRolePermission(int $roleId, string $permissionName)`: Real-time RBAC matrix permission grant/revoke with permission cache invalidation and `WARNING`-level audit trail logging.
+- `createApprovalRequest(array $data)`, `approveRequest(ApprovalRequest $request, ?string $notes)`, `rejectRequest(ApprovalRequest $request, ?string $notes)`: Centralized approval queue (`APR26-xxxxx`) for high-value disbursements, quotation discounts, credit overrides, and job reopenings.
+- `recordAuditLog(...)` & `getGovernanceKPIs(?int $companyId)`: Immutable audit logging engine with JSON `old_values`/`new_values` snapshots, IP capture, and severity classification (`INFO`, `WARNING`, `CRITICAL`).
+
 ---
 
 ## 3. Database Migrations Inventory
@@ -238,15 +247,16 @@
 56. `2026_11_30_160000_create_carrier_schedules_and_delay_alerts_tables.php`
 57. `2026_12_01_100000_create_financial_accounting_tables.php`
 58. `2026_12_01_110000_create_bank_reconciliation_tables.php`
+59. `2026_12_01_120000_create_enterprise_governance_tables.php`
 
 ---
 
 ## 4. Test Suite Verification Metrics
 
-- **Total Test Suites:** 30 files
-- **Total Tests Passing:** 152 tests
-- **Total Assertions Passing:** 1,016 assertions
-- **Test Execution Time:** ~10.26s
+- **Total Test Suites:** 31 files
+- **Total Tests Passing:** 158 tests
+- **Total Assertions Passing:** 1,063 assertions
+- **Test Execution Time:** ~11.71s
 - **Suites:**
   1. `Tests\Feature\TenancyAndModelsTest` (6 tests)
   2. `Tests\Feature\PartnerManagerTest` (5 tests)
@@ -256,35 +266,34 @@
   6. `Tests\Feature\CarrierScheduleManagerTest` (7 tests)
   7. `Tests\Feature\GeneralLedgerManagerTest` (7 tests)
   8. `Tests\Feature\FinancialStatementsManagerTest` (6 tests)
-  9. `Tests\Feature\FreightOperationsTest` (6 tests)
-  10. `Tests\Feature\BookingManagerTest` (3 tests)
-  11. `Tests\Feature\AirFreightManagerTest` (5 tests)
-  12. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
-  13. `Tests\Feature\JobClosingManagerTest` (5 tests)
-  14. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
-  15. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
-  16. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
-  17. `Tests\Feature\CarrierIntegrationManagerTest` (7 tests)
-  18. `Tests\Feature\CfsWarehouseManagerTest` (7 tests)
-  19. `Tests\Feature\TransportOrderTest` (3 tests)
-  20. `Tests\Feature\DocumentIssuanceTest` (3 tests)
-  21. `Tests\Feature\HblManagerTest` (3 tests)
-  22. `Tests\Feature\MblManagerTest` (5 tests)
-  23. `Tests\Feature\ArrivalNoticeTest` (3 tests)
-  24. `Tests\Feature\DeliveryOrderTest` (3 tests)
-  25. `Tests\Feature\ShipmentBillingTest` (4 tests)
-  26. `Tests\Feature\InvoiceManagerTest` (3 tests)
-  27. `Tests\Feature\AgentNoteManagerTest` (6 tests)
-  28. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
-  29. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
-  30. `Tests\Feature\CargoFmsUiTest` (5 tests)
-  31. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
+  9. `Tests\Feature\EnterpriseGovernanceManagerTest` (6 tests)
+  10. `Tests\Feature\FreightOperationsTest` (6 tests)
+  11. `Tests\Feature\BookingManagerTest` (3 tests)
+  12. `Tests\Feature\AirFreightManagerTest` (5 tests)
+  13. `Tests\Feature\ContainerOperationsManagerTest` (5 tests)
+  14. `Tests\Feature\JobClosingManagerTest` (5 tests)
+  15. `Tests\Feature\GlobalTrackingManagerTest` (6 tests)
+  16. `Tests\Feature\FreightAnalyticsDashboardTest` (6 tests)
+  17. `Tests\Feature\CustomsManifestAndPortalTest` (6 tests)
+  18. `Tests\Feature\CarrierIntegrationManagerTest` (7 tests)
+  19. `Tests\Feature\CfsWarehouseManagerTest` (7 tests)
+  20. `Tests\Feature\TransportOrderTest` (3 tests)
+  21. `Tests\Feature\DocumentIssuanceTest` (3 tests)
+  22. `Tests\Feature\HblManagerTest` (3 tests)
+  23. `Tests\Feature\MblManagerTest` (5 tests)
+  24. `Tests\Feature\ArrivalNoticeTest` (3 tests)
+  25. `Tests\Feature\DeliveryOrderTest` (3 tests)
+  26. `Tests\Feature\ShipmentBillingTest` (4 tests)
+  27. `Tests\Feature\InvoiceManagerTest` (3 tests)
+  28. `Tests\Feature\AgentNoteManagerTest` (6 tests)
+  29. `Tests\Feature\CarrierPayableManagerTest` (5 tests)
+  30. `Tests\Feature\PaymentReceiptManagerTest` (5 tests)
+  31. `Tests\Feature\CargoFmsUiTest` (5 tests)
+  32. `Tests\Unit\ExampleTest` & `Tests\Feature\ExampleTest` (2 tests)
 
 ---
 
 ## 5. Upcoming Implementation Milestones (Next Stages)
 
-1. **Stage 21 — Enterprise Security, RBAC Permissions Matrix, Approval Workflows & System Audit Trail:**
-   - Granular Role & Permission management console (Admin, Operations, Sales, Documentation, Finance, Branch Manager) backed by Spatie RBAC.
-   - Multi-branch user access scoping and approval threshold rules (Quotation discount approval, AP Vendor Bill disbursement approval, Job Reopen approval).
-   - Comprehensive System Activity & Audit Trail log tracking critical commercial, operational, and financial mutations.
+1. **Stage 22 — Master Data Workbenches (Ports & Airports Directory, Charge Codes, Exchange Rates & Numbering Sequences):**
+   - Replace remaining static reference stubs (`/master/ports-airports`, `/master/charge-codes`, `/master/exchange-rates`, `/system/branches`, `/system/sequences`) with live interactive Livewire CRUD management tables, FX rate history updates, and numbering sequence controls.

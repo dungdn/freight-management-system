@@ -172,6 +172,15 @@
 - [x] Official printable Statutory Financial Statements package (Mẫu B01-DN & B02-DN / TT200) with legal headers and 3 executive signature blocks
 - [x] Interactive Livewire 3 Financial Statements Workbench at `/accounting/financial-statements` with 4 KPI cards, P&L B02-DN, Balance Sheet B01-DN, VAT Reports, and Bank Reconciliation tabs
 
+## Stage 21 — Enterprise Security, RBAC Permissions Matrix, Approval Workflows & System Audit Trail [COMPLETED & VERIFIED]
+- [x] Enterprise Governance domain engine (`EnterpriseGovernanceService`) integrating Spatie Permission Teams (`company_id`), multi-branch access (`user_branch_access`), approval workflows (`approval_requests`), and immutable audit logging (`system_audit_logs`)
+- [x] Granular RBAC Permissions Matrix: 18 operational/commercial/financial permissions across 5 domains mapped interactively to 5 company roles (`Super Admin`, `Operations Manager`, `Sales Executive`, `Documentation Specialist`, `Accountant`) with live toggle and cache invalidation
+- [x] Multi-branch user administration: Create/edit enterprise user accounts, assign company & multi-branch access scopes, activate/suspend accounts
+- [x] Centralized Approval Workflows Queue (`APR26-xxxxx`): Submit, approve, or reject high-value quotation discounts, AP vendor disbursements, credit limit overrides, and financial job reopen requests with decision notes
+- [x] Immutable System Audit Trail: Captures actor, IP address, module, action, severity (`INFO`, `WARNING`, `CRITICAL`), and JSON `old_values`/`new_values` diff viewer
+- [x] Official printable Enterprise Governance & System Audit Report (Báo Cáo Kiểm Toán Hệ Thống & Phê Duyệt Quản Trị)
+- [x] Interactive Livewire 3 Governance Console at `/system/users` with 4 KPI cards and 4 tabs (Users & Branch Scope, RBAC Matrix, Approval Workflows, System Audit Trail)
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking

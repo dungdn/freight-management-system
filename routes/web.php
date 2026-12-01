@@ -103,7 +103,7 @@ Route::prefix('master')->name('master.')->group(function () use ($fmsModule) {
 Route::prefix('system')->name('system.')->group(function () use ($fmsModule) {
     Route::get('/branches', $fmsModule('Company & Branches', 'Multi-company, multi-branch organizational hierarchy (CARGO_VN, SGN, HAN, DAD).', ['companies', 'branches', 'departments']))->name('branches');
     Route::get('/sequences', $fmsModule('Document Numbering Sequences', 'Automated document numbering sequences with branch scope and year reset (SH26-, HBL26-, INV26-).', ['numbering_sequences', 'branches']))->name('sequences');
-    Route::get('/users', $fmsModule('Users & Multi-Branch Access', 'User credentials, branch permissions, and role-based access control (RBAC).', ['users', 'user_company_access', 'user_branch_access']))->name('users');
+    Route::get('/users', fn () => view('pages.system.users.index', ['title' => 'Users, RBAC Permissions, Approvals & Audit Trail']))->name('users');
 });
 
 // Standard TailAdmin Pages (Preserved)

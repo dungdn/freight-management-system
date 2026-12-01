@@ -119,7 +119,7 @@ class MenuHelper
                 'subItems' => [
                     ['name' => 'Company & Branches', 'path' => '/system/branches'],
                     ['name' => 'Numbering Sequences', 'path' => '/system/sequences'],
-                    ['name' => 'Users & Roles', 'path' => '/system/users'],
+                    ['name' => 'Users, RBAC & Audit', 'path' => '/system/users'],
                 ],
             ],
         ];
