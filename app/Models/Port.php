@@ -11,10 +11,12 @@ class Port extends Model
     use HasFactory;
 
     protected $fillable = [
+        'country_id',
+        'location_id',
         'unlocode',
         'name',
-        'country_code',
         'port_type',
+        'timezone',
         'is_active',
     ];
 
@@ -27,6 +29,6 @@ class Port extends Model
 
     public function country(): BelongsTo
     {
-        return $this->belongsTo(Country::class, 'country_code', 'code');
+        return $this->belongsTo(Country::class, 'country_id');
     }
 }

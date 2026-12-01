@@ -181,6 +181,14 @@
 - [x] Official printable Enterprise Governance & System Audit Report (Báo Cáo Kiểm Toán Hệ Thống & Phê Duyệt Quản Trị)
 - [x] Interactive Livewire 3 Governance Console at `/system/users` with 4 KPI cards and 4 tabs (Users & Branch Scope, RBAC Matrix, Approval Workflows, System Audit Trail)
 
+## Stage 22 — Master Data & Reference Configuration Workbenches [COMPLETED & VERIFIED]
+- [x] Master Data domain service (`MasterDataService`) with full CRUD & audit logging across Ports, Airports, Charge Codes, Exchange Rates, Branches, and Numbering Sequences
+- [x] Unified 5-tab Livewire 3 `MasterDataWorkbench` replacing all 5 reference placeholder routes: `/master/ports-airports`, `/master/charge-codes`, `/master/exchange-rates`, `/system/branches`, and `/system/sequences`
+- [x] Global Seaports (UN/LOCODE) & Airports (IATA/ICAO) directory with search, creation modal, and active status toggling
+- [x] Master Charge Codes catalog (`O/F`, `THC`, `D/O`, `CFS`, `CIC`) with category, default billing unit, and VAT taxability
+- [x] Commercial & Accounting FX Exchange Rates desk (`USD`/`EUR` &rarr; `VND`) with effective timestamp and bank source (`VCB`/`SBV`)
+- [x] Company Profile, Multi-Branch & Department management, plus live Atomic Numbering Sequence configuration with next-number preview
+
 ## Executive Dashboard [COMPLETED & VERIFIED]
 - [x] Live real-time database queries on `/dashboard` (Shipments count, TEU, gross weight, invoice total, profit margin)
 - [x] Live operational milestone pipeline tracking

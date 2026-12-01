@@ -189,4 +189,24 @@ return [
         'title' => 'Users, RBAC Permissions, Approvals & Audit Trail | Cargo FMS',
         'description' => 'Enterprise user administration, multi-branch access control, interactive Spatie RBAC permissions matrix, centralized approval workflows, and immutable system audit trail.',
     ],
+    '/master/ports-airports' => [
+        'title' => 'Ports & Airports Directory (UN/LOCODE & IATA) | Cargo FMS',
+        'description' => 'Global seaports UN/LOCODE and airports IATA/ICAO master directory for ocean and air freight routing.',
+    ],
+    '/master/charge-codes' => [
+        'title' => 'Charge Codes & Master Catalog | Cargo FMS',
+        'description' => 'Standardized freight charge codes (O/F, THC, D/O, CFS, CIC) with units and VAT tax mappings.',
+    ],
+    '/master/exchange-rates' => [
+        'title' => 'Exchange Rates & FX Management | Cargo FMS',
+        'description' => 'Daily commercial and accounting FX exchange rates against VND functional base currency.',
+    ],
+    '/system/branches' => [
+        'title' => 'Company, Branches & Departments | Cargo FMS',
+        'description' => 'Multi-company, multi-branch organizational structure and operational departments configuration.',
+    ],
+    '/system/sequences' => [
+        'title' => 'Document Numbering Sequences | Cargo FMS',
+        'description' => 'Atomic sequential document numbering rules with yearly reset policies for shipments, B/Ls, invoices, and journals.',
+    ],
 ];

@@ -95,14 +95,14 @@ Route::prefix('master')->name('master.')->group(function () use ($fmsModule) {
     })->name('partners');
     Route::get('/credit-profiles', $fmsModule('Partner Credit Profiles', 'Credit limits, payment terms, currency restrictions, and risk status.', ['partner_credit_profiles', 'payment_terms', 'currencies']))->name('credit-profiles');
     Route::get('/sales-assignments', $fmsModule('Partner Sales Assignments', 'Assign account executives and commission splits per business partner.', ['partner_sales_assignments', 'users']))->name('sales-assignments');
-    Route::get('/ports-airports', $fmsModule('Ports & Airports Directory', 'UN/LOCODE seaports, IATA/ICAO airports, country codes, and customs locations.', ['ports', 'airports', 'countries', 'locations']))->name('ports-airports');
-    Route::get('/charge-codes', $fmsModule('Charge Codes & Tariffs', 'Master catalog of freight charges (O/F, THC, D/O, CFS, CIC) with default accounting codes.', ['charge_codes', 'charge_categories', 'currencies']))->name('charge-codes');
-    Route::get('/exchange-rates', $fmsModule('Exchange Rates & FX', 'Daily commercial and operational FX rates against VND base currency.', ['exchange_rates', 'currencies']))->name('exchange-rates');
+    Route::get('/ports-airports', fn () => view('pages.master.workbench', ['title' => 'Ports & Airports Directory', 'initialTab' => 'PORTS']))->name('ports-airports');
+    Route::get('/charge-codes', fn () => view('pages.master.workbench', ['title' => 'Charge Codes & Master Catalog', 'initialTab' => 'CHARGES']))->name('charge-codes');
+    Route::get('/exchange-rates', fn () => view('pages.master.workbench', ['title' => 'Exchange Rates & FX Management', 'initialTab' => 'FX_RATES']))->name('exchange-rates');
 });
 
 Route::prefix('system')->name('system.')->group(function () use ($fmsModule) {
-    Route::get('/branches', $fmsModule('Company & Branches', 'Multi-company, multi-branch organizational hierarchy (CARGO_VN, SGN, HAN, DAD).', ['companies', 'branches', 'departments']))->name('branches');
-    Route::get('/sequences', $fmsModule('Document Numbering Sequences', 'Automated document numbering sequences with branch scope and year reset (SH26-, HBL26-, INV26-).', ['numbering_sequences', 'branches']))->name('sequences');
+    Route::get('/branches', fn () => view('pages.master.workbench', ['title' => 'Company, Branches & Departments', 'initialTab' => 'BRANCHES']))->name('branches');
+    Route::get('/sequences', fn () => view('pages.master.workbench', ['title' => 'Document Numbering Sequences', 'initialTab' => 'SEQUENCES']))->name('sequences');
     Route::get('/users', fn () => view('pages.system.users.index', ['title' => 'Users, RBAC Permissions, Approvals & Audit Trail']))->name('users');
 });
 
