@@ -21,39 +21,48 @@
     @endif
 
     <!-- 4 Financial & Invoicing KPI Cards -->
+    @php
+        $arNorm = \Illuminate\Support\Facades\DB::table('invoices as i')
+            ->leftJoin('currencies as c', 'i.currency_id', '=', 'c.id')
+            ->where('i.invoice_type', 'CUSTOMER_INVOICE')
+            ->where('i.status', '!=', 'CANCELLED')
+            ->selectRaw("
+                COALESCE(SUM(CASE WHEN c.code = 'VND' THEN i.total_amount ELSE i.total_amount * CASE WHEN i.exchange_rate > 1 THEN i.exchange_rate ELSE 25400 END END), 0) as total_vnd,
+                COALESCE(SUM(CASE WHEN c.code = 'VND' THEN i.paid_amount ELSE i.paid_amount * CASE WHEN i.exchange_rate > 1 THEN i.exchange_rate ELSE 25400 END END), 0) as paid_vnd
+            ")
+            ->first();
+        $arTotalVnd = (float) ($arNorm->total_vnd ?? 0);
+        $arPaidVnd = (float) ($arNorm->paid_vnd ?? 0);
+        $arDueVnd = max(0, $arTotalVnd - $arPaidVnd);
+    @endphp
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 md:gap-6">
         <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
             <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Total Invoiced (AR)</span>
-            <div class="mt-2 flex items-baseline justify-between">
-                <h4 class="text-2xl font-bold text-gray-800 dark:text-white/90">
-                    {{ number_format((float) \App\Models\Invoice::where('invoice_type', 'CUSTOMER_INVOICE')->sum('total_amount'), 2) }}
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+                <h4 class="text-xl font-bold font-mono text-gray-800 dark:text-white/90 truncate">
+                    {{ number_format($arTotalVnd, 0, ',', '.') }}
                 </h4>
-                <span class="text-xs text-brand-600 dark:text-brand-400 font-medium font-mono">USD</span>
+                <span class="text-xs text-brand-600 dark:text-brand-400 font-medium font-mono shrink-0">VND</span>
             </div>
         </div>
 
         <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
             <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Collected Payments</span>
-            <div class="mt-2 flex items-baseline justify-between">
-                <h4 class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
-                    {{ number_format((float) \App\Models\Invoice::where('invoice_type', 'CUSTOMER_INVOICE')->sum('paid_amount'), 2) }}
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+                <h4 class="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400 truncate">
+                    {{ number_format($arPaidVnd, 0, ',', '.') }}
                 </h4>
-                <span class="text-xs text-emerald-600 font-medium">Settled AR</span>
+                <span class="text-xs text-emerald-600 font-medium shrink-0">VND</span>
             </div>
         </div>
 
         <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
             <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Outstanding Receivables</span>
-            @php
-                $tot = (float) \App\Models\Invoice::where('invoice_type', 'CUSTOMER_INVOICE')->sum('total_amount');
-                $pd = (float) \App\Models\Invoice::where('invoice_type', 'CUSTOMER_INVOICE')->sum('paid_amount');
-                $due = max(0, $tot - $pd);
-            @endphp
-            <div class="mt-2 flex items-baseline justify-between">
-                <h4 class="text-2xl font-bold text-amber-600 dark:text-amber-400">
-                    {{ number_format($due, 2) }}
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+                <h4 class="text-xl font-bold font-mono text-amber-600 dark:text-amber-400 truncate">
+                    {{ number_format($arDueVnd, 0, ',', '.') }}
                 </h4>
-                <span class="text-xs text-amber-600 font-medium">Pending Collection</span>
+                <span class="text-xs text-amber-600 font-medium shrink-0">VND</span>
             </div>
         </div>
 

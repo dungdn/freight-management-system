@@ -50,6 +50,7 @@ test('all 5 commercial CRM routes and 3 operational shortcut routes render live 
 
 test('commercial crm service creates inquiry and converts it into a formal draft quotation', function () {
     $customer = BusinessPartner::where('company_id', $this->company->id)->first();
+    $locations = \App\Models\Location::take(2)->get();
 
     $inquiry = $this->crmService->createInquiry([
         'company_id' => $this->company->id,
@@ -57,6 +58,8 @@ test('commercial crm service creates inquiry and converts it into a formal draft
         'business_partner_id' => $customer->id,
         'transport_mode' => 'OCEAN',
         'direction' => 'OUTBOUND',
+        'origin_location_id' => $locations->first()?->id,
+        'destination_location_id' => $locations->last()?->id,
         'cargo_summary' => '3x40HC Furniture Export VNSGN to Rotterdam',
         'est_gross_weight_kg' => 35000,
         'est_volume_cbm' => 170,
@@ -70,6 +73,9 @@ test('commercial crm service creates inquiry and converts it into a formal draft
 
     expect($quotation)->toBeInstanceOf(Quotation::class)
         ->and($quotation->quotation_number)->toStartWith('QT26-')
+        ->and($quotation->inquiry_id)->toBe($inquiry->id)
+        ->and($quotation->origin_location_id)->toBe($inquiry->origin_location_id)
+        ->and($quotation->destination_location_id)->toBe($inquiry->destination_location_id)
         ->and($inquiry->status)->toBe('QUOTED');
 });
 

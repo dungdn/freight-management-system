@@ -5,6 +5,7 @@ namespace App\Livewire\Sales;
 use App\Models\BusinessPartner;
 use App\Models\ChargeCode;
 use App\Models\Currency;
+use App\Models\Location;
 use App\Models\PartnerCreditProfile;
 use App\Models\PartnerSalesAssignment;
 use App\Models\SalesInquiry;
@@ -36,6 +37,8 @@ class CommercialCrmWorkbench extends Component
     public ?int $inq_partner_id = null;
     public string $inq_mode = 'OCEAN';
     public string $inq_direction = 'OUTBOUND';
+    public ?int $inq_origin_location_id = null;
+    public ?int $inq_destination_location_id = null;
     public string $inq_ship_date = '';
     public string $inq_cargo_summary = '';
     public float $inq_weight_kg = 1000.0;
@@ -82,8 +85,11 @@ class CommercialCrmWorkbench extends Component
         $usd = Currency::where('code', 'USD')->first() ?? $vnd;
         $firstShipment = Shipment::orderByDesc('id')->first();
         $firstChargeCode = ChargeCode::orderBy('id')->first();
+        $locations = Location::orderBy('id')->get();
 
         $this->inq_partner_id = $firstPartner?->id;
+        $this->inq_origin_location_id = $locations->first()?->id;
+        $this->inq_destination_location_id = $locations->skip(1)->first()?->id ?? $locations->first()?->id;
         $this->inq_ship_date = now()->addDays(7)->toDateString();
         $this->cr_partner_id = $firstPartner?->id;
         $this->cr_currency_id = $vnd?->id;
@@ -113,6 +119,8 @@ class CommercialCrmWorkbench extends Component
             'business_partner_id' => $this->inq_partner_id,
             'transport_mode' => $this->inq_mode,
             'direction' => $this->inq_direction,
+            'origin_location_id' => $this->inq_origin_location_id,
+            'destination_location_id' => $this->inq_destination_location_id,
             'requested_ship_date' => $this->inq_ship_date,
             'cargo_summary' => $this->inq_cargo_summary,
             'est_gross_weight_kg' => $this->inq_weight_kg,
@@ -256,13 +264,19 @@ class CommercialCrmWorkbench extends Component
     #[Computed]
     public function inquiriesList()
     {
-        $q = SalesInquiry::with(['customer', 'ownerUser'])->orderByDesc('id');
+        $q = SalesInquiry::with(['customer', 'ownerUser', 'originLocation', 'destinationLocation'])->orderByDesc('id');
         if (!empty($this->searchKeyword)) {
             $kw = '%' . trim($this->searchKeyword) . '%';
             $q->where(fn ($sub) => $sub->where('inquiry_number', 'like', $kw)->orWhere('cargo_summary', 'like', $kw));
         }
 
         return $q->get();
+    }
+
+    #[Computed]
+    public function locationsList()
+    {
+        return Location::where('is_active', true)->orderBy('name')->get();
     }
 
     #[Computed]

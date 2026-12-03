@@ -1121,6 +1121,7 @@
     "sidebar.widget.title": "#1 Tailwind CSS Dashboard",
     "sidebar.widget.description": "Leading Tailwind CSS Admin Template with 500+ UI Component and Pages.",
     "sidebar.widget.purchasePlan": "Purchase Plan",
+    "sidebar.widget.newShipment": "New Shipment",
     "header.searchPlaceholder": "Search or type command...",
     "header.toggleSidebar": "Toggle Sidebar",
     "header.notifications.title": "Notification",

@@ -22,7 +22,7 @@
                     class="rounded-lg border border-white/20 bg-white/20 px-3 py-1.5 text-xs font-semibold text-white focus:outline-hidden">
                     @foreach ($this->customers as $c)
                         <option value="{{ $c->id }}" class="text-gray-800">
-                            {{ $c->display_name }} ({{ $c->code }})
+                            {{ $c->display_name ?: $c->legal_name }}@if ($c->partner_code) ({{ $c->partner_code }})@endif
                         </option>
                     @endforeach
                 </select>
@@ -187,16 +187,24 @@
                                 </div>
 
                                 <div class="text-sm font-bold text-gray-800 dark:text-white/90">
-                                    {{ $s->originLocation ? ($s->originLocation->unlocode ?: $s->originLocation->name) : 'ORIGIN' }}
-                                    <span class="text-brand-500">→</span>
-                                    {{ $s->destinationLocation ? ($s->destinationLocation->unlocode ?: $s->destinationLocation->name) : 'DESTINATION' }}
+                                    @php
+                                        $origDisplay = $s->originLocation ? ($s->originLocation->code ?: $s->originLocation->name) : null;
+                                        $destDisplay = $s->destinationLocation ? ($s->destinationLocation->code ?: $s->destinationLocation->name) : null;
+                                    @endphp
+                                    @if ($origDisplay || $destDisplay)
+                                        {{ $origDisplay ?: 'TBA' }}
+                                        <span class="text-brand-500">→</span>
+                                        {{ $destDisplay ?: 'TBA' }}
+                                    @else
+                                        <span class="text-gray-400 font-medium text-xs">Chưa chỉ định tuyến cảng</span>
+                                    @endif
                                 </div>
 
                                 <div class="text-xs text-gray-500">
                                     @if ($s->transport_mode === 'AIR')
                                         Chuyến bay: <span class="font-semibold text-gray-700 dark:text-gray-300">{{ $s->flight_no ?: 'Chưa có' }}</span> · MAWB: <span class="font-mono font-bold">{{ $s->master_bl_no ?: 'N/A' }}</span>
                                     @else
-                                        Tàu: <span class="font-semibold text-gray-700 dark:text-gray-300">{{ $s->vessel_name ?: 'Pending' }} ({{ $s->voyage_no }})</span> · MBL: <span class="font-mono font-bold">{{ $s->master_bl_no ?: 'N/A' }}</span>
+                                        Tàu: <span class="font-semibold text-gray-700 dark:text-gray-300">{{ $s->vessel_name ?: 'Chưa gán tàu' }}@if ($s->voyage_no) ({{ $s->voyage_no }})@endif</span> · MBL: <span class="font-mono font-bold">{{ $s->master_bl_no ?: 'N/A' }}</span>
                                     @endif
                                     · HBL: <span class="font-mono font-semibold">{{ $s->house_bl_no ?: 'Chưa phát hành' }}</span>
                                 </div>

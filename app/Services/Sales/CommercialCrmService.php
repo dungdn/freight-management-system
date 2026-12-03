@@ -156,7 +156,7 @@ class CommercialCrmService
     public function convertInquiryToQuotation(SalesInquiry $inquiry): Quotation
     {
         if ($inquiry->status === 'QUOTED' || $inquiry->status === 'WON') {
-            $existing = Quotation::where('sales_inquiry_id', $inquiry->id)->first();
+            $existing = Quotation::where('inquiry_id', $inquiry->id)->first();
             if ($existing) {
                 return $existing;
             }
@@ -167,14 +167,16 @@ class CommercialCrmService
         $quotation = $this->salesToShipmentService->createQuotation([
             'company_id' => $inquiry->company_id,
             'branch_id' => $inquiry->branch_id,
-            'sales_inquiry_id' => $inquiry->id,
+            'inquiry_id' => $inquiry->id,
             'business_partner_id' => $inquiry->business_partner_id,
             'service_type_id' => $inquiry->service_type_id,
             'direction' => $inquiry->direction,
             'transport_mode' => $inquiry->transport_mode,
+            'origin_location_id' => $inquiry->origin_location_id,
+            'destination_location_id' => $inquiry->destination_location_id,
             'currency_id' => $usdId,
             'valid_until' => now()->addDays(14)->toDateString(),
-            'notes' => "Chuyển đổi từ Inquiry {$inquiry->inquiry_number}: {$inquiry->cargo_summary}",
+            'remarks' => "Chuyển đổi từ Inquiry {$inquiry->inquiry_number}: {$inquiry->cargo_summary}",
         ], [
             [
                 'description' => "Cước vận tải chính ({$inquiry->transport_mode}) - {$inquiry->cargo_summary}",

@@ -73,12 +73,12 @@
         </div>
 
         <div class="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/3">
-            <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Locked Profit (USD)</span>
-            <div class="mt-2 flex items-baseline justify-between">
-                <h4 class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">
-                    ${{ number_format($this->stats['locked_profit_usd'], 2) }}
+            <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">Locked Profit (VND)</span>
+            <div class="mt-2 flex items-baseline justify-between gap-2">
+                <h4 class="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono truncate">
+                    {{ number_format($this->stats['locked_profit_local'], 0, ',', '.') }} ₫
                 </h4>
-                <span class="text-xs text-emerald-600 font-medium">{{ $this->stats['fully_closed'] }} Jobs Chốt Sổ</span>
+                <span class="text-xs text-emerald-600 font-medium shrink-0">{{ $this->stats['fully_closed'] }} Jobs Chốt Sổ</span>
             </div>
         </div>
     </div>

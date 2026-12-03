@@ -36,3 +36,20 @@ test('cargo fms billing modules return a successful response', function () {
     $response->assertStatus(200);
     $response->assertSee('Shipment Charges & Costing');
 });
+
+test('ui polish regressions stay resolved across dashboard, invoices, bookings, and portal', function () {
+    $dash = $this->get('/dashboard');
+    $dash->assertStatus(200)
+        ->assertSee('New Shipment')
+        ->assertDontSee('sidebar.widget.newShipment')
+        ->assertSee('VND Base');
+
+    $inv = $this->get('/billing/invoices');
+    $inv->assertStatus(200)
+        ->assertDontSee('&amp;amp;', false)
+        ->assertSee('VND');
+
+    $portal = $this->get('/portal');
+    $portal->assertStatus(200)
+        ->assertDontSee('Pending ()', false);
+});

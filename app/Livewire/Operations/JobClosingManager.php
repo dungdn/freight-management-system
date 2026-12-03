@@ -79,15 +79,16 @@ class JobClosingManager extends Component
         $pendingFinClose = (clone $base)->whereNotNull('operational_closed_at')->whereNull('financial_closed_at')->count();
         $fullyClosed = (clone $base)->whereNotNull('financial_closed_at')->count();
 
-        // Calculate locked gross profit across fully closed shipments
-        $closedProfitUSD = (clone $base)->whereNotNull('financial_closed_at')->sum('final_gross_profit_local') / 25400.0;
+        // Calculate locked gross profit across fully closed shipments in functional currency (VND)
+        $closedProfitLocal = (float) (clone $base)->whereNotNull('financial_closed_at')->sum('final_gross_profit_local');
 
         return [
             'total_jobs' => $totalJobs,
             'pending_ops' => $pendingOpsClose,
             'pending_fin' => $pendingFinClose,
             'fully_closed' => $fullyClosed,
-            'locked_profit_usd' => $closedProfitUSD,
+            'locked_profit_local' => $closedProfitLocal,
+            'locked_profit_usd' => $closedProfitLocal / 25400.0,
         ];
     }
 

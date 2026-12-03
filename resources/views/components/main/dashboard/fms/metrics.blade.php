@@ -6,9 +6,19 @@
     $totalContainers = (int) \App\Models\ShipmentCargoItem::whereNotNull('container_number')->count();
     $totalGrossWt = (float) \App\Models\ShipmentCargoItem::sum('gross_weight_kg');
 
-    $totalInvoiced = (float) \App\Models\Invoice::sum('total_amount');
-    $totalPaid = (float) \App\Models\Invoice::sum('paid_amount');
-    $outstandingAR = max(0, $totalInvoiced - $totalPaid);
+    $arAgg = \Illuminate\Support\Facades\DB::table('invoices as i')
+        ->leftJoin('currencies as c', 'i.currency_id', '=', 'c.id')
+        ->whereIn('i.invoice_type', ['CUSTOMER_INVOICE', 'DEBIT_NOTE'])
+        ->where('i.status', '!=', 'CANCELLED')
+        ->selectRaw("
+            COALESCE(SUM(CASE WHEN c.code = 'VND' THEN i.total_amount ELSE i.total_amount * CASE WHEN i.exchange_rate > 1 THEN i.exchange_rate ELSE 25400 END END), 0) as total_vnd,
+            COALESCE(SUM(CASE WHEN c.code = 'VND' THEN i.paid_amount ELSE i.paid_amount * CASE WHEN i.exchange_rate > 1 THEN i.exchange_rate ELSE 25400 END END), 0) as paid_vnd
+        ")
+        ->first();
+
+    $totalInvoicedVnd = (float) ($arAgg->total_vnd ?? 0);
+    $totalPaidVnd = (float) ($arAgg->paid_vnd ?? 0);
+    $outstandingARVnd = max(0, $totalInvoicedVnd - $totalPaidVnd);
 
     $totalRevenue = (float) \App\Models\ShipmentCharge::where('charge_type', 'RECEIVABLE')->sum('amount_local');
     $totalCost = (float) \App\Models\ShipmentCharge::where('charge_type', 'PAYABLE')->sum('amount_local');
@@ -82,19 +92,19 @@
                 </svg>
             </div>
             <x-ui.badge color="success">
-                USD / VND
+                VND Base
             </x-ui.badge>
         </div>
         <div class="mt-4">
             <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
                 Invoiced Receivables (AR)
             </span>
-            <div class="mt-1 flex items-baseline justify-between">
-                <h3 class="text-2xl font-bold font-mono text-gray-800 dark:text-white/90">
-                    ${{ number_format($totalInvoiced, 2) }}
+            <div class="mt-1 flex items-baseline justify-between gap-2">
+                <h3 class="text-xl font-bold font-mono text-gray-800 dark:text-white/90 truncate" title="{{ number_format($totalInvoicedVnd, 0, ',', '.') }} VND">
+                    {{ number_format($totalInvoicedVnd, 0, ',', '.') }} ₫
                 </h3>
-                <span class="text-xs font-medium text-emerald-600 dark:text-emerald-400 font-mono">
-                    Paid: ${{ number_format($totalPaid, 2) }}
+                <span class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 font-mono shrink-0">
+                    Paid: {{ number_format($totalPaidVnd, 0, ',', '.') }} ₫
                 </span>
             </div>
         </div>

@@ -148,9 +148,9 @@ Khách hàng **Samsung Vietnam** mở Cổng tự phục vụ sẽ nhìn thấy 
 
 ## Các Điểm Nhỏ Phát Hiện Qua Demo Thực Tế (UX Polish Checklist)
 
-Phiên chạy thực tế trên trình duyệt đã xác nhận **0 lỗi 500 / 0 lỗi crash**, đồng thời phát hiện 5 điểm nhỏ về hiển thị có thể tinh chỉnh thêm để giao diện hoàn hảo 100%:
-1. Nút CTA cuối thanh sidebar trái đang hiện raw key `sidebar.widget.newShipment` (cần thêm bản dịch vào `lang/en.json`).
-2. Tiêu đề trang `/billing/invoices` bị double-escape hiển thị `Customer Invoices &amp; Billing (AR)`.
-3. Một số thẻ KPI tổng hợp AR trên `/dashboard`, `/billing/invoices` và `/operations/job-closing` đang cộng gộp số nguyên tệ VND và USD chung dưới nhãn `USD` (nên chuẩn hóa quy đổi về `amount_local` VND).
-4. Một số dòng Booking/Portal mẫu thiếu dữ liệu cảng hoặc mã đối tác hiển thị `POL → POD` hoặc dấu ngoặc rỗng `()`.
-5. Modal tạo Inquiry nhanh có thể bổ sung thêm 2 dropdown chọn trực tiếp Cảng đi (`POL`) / Cảng đến (`POD`) để truyền thẳng sang Quotation & Shipment.
+Phiên chạy thực tế trên trình duyệt đã xác nhận **0 lỗi 500 / 0 lỗi crash**, đồng thời 5 điểm tinh chỉnh hiển thị & trải nghiệm phát hiện trong quá trình demo đã được **xử lý dứt điểm 100%** (xác minh bằng 169 Pest tests / 1,142 assertions & `npm run build` sạch):
+- [x] **1. Nút CTA sidebar trái:** Đã bổ sung `"sidebar.widget.newShipment": "New Shipment"` trong `lang/en.json`.
+- [x] **2. Tiêu đề trang bị double-escape (`&amp;`):** Đã khai báo props `$pageTitle` và `$category` trực tiếp trên constructor của `App\View\Components\common\PageBreadcrumb` để không bị escape 2 lần (`Customer Invoices & Billing (AR)`).
+- [x] **3. Chuẩn hóa quy đổi tiền tệ VND cho KPI:** Đã quy đổi thống nhất về đồng tiền hạch toán `VND (₫)` theo tỷ giá chứng từ trên `/dashboard`, `/billing/invoices` và `/operations/job-closing` (không cộng gộp nguyên tệ VND và USD).
+- [x] **4. Sửa trường dữ liệu thiếu & dấu ngoặc rỗng `()` trên Bookings & Portal:** Đã dùng đúng cột `display_name`/`legal_name`, `code`/`name`, `partner_code`, ẩn dấu ngoặc khi trống và thay nhãn dự phòng rõ nghĩa (`Chưa chỉ định hãng tàu`, `Chưa cập nhật cảng`, `Chưa gán tàu`).
+- [x] **5. Bổ sung chọn Cảng đi (`POL`) / Cảng đến (`POD`) trong Modal Inquiry:** Đã thêm 2 dropdown chọn `POL`/`POD` ở Modal tạo Inquiry nhanh, hiển thị tuyến trên danh sách và truyền thẳng `inquiry_id`, `origin_location_id`, `destination_location_id` sang Quotation khi Convert 1-click.

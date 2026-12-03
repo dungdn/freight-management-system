@@ -138,7 +138,7 @@
                             <!-- Carrier -->
                             <td class="py-3 px-3">
                                 <p class="font-semibold text-gray-800 dark:text-white/90">
-                                    {{ $bk->carrier?->partner_name ?? 'Pending Carrier' }}
+                                    {{ $bk->carrier?->display_name ?? $bk->carrier?->legal_name ?? 'Chưa chỉ định hãng tàu' }}
                                 </p>
                                 <p class="text-[11px] text-gray-500 dark:text-gray-400">
                                     {{ $bk->shipments->count() }} Linked Job(s)
@@ -148,12 +148,20 @@
                             <!-- Vessel & Route -->
                             <td class="py-3 px-3">
                                 <p class="font-medium text-gray-900 dark:text-white/90">
-                                    {{ $bk->vessel_name }} {{ $bk->voyage_no }}
+                                    {{ trim(($bk->vessel_name ?? '') . ' ' . ($bk->voyage_no ?? '')) ?: 'Chưa gán tàu/chuyến' }}
                                 </p>
                                 <div class="flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
-                                    <span>{{ $bk->polLocation?->location_code ?? 'POL' }}</span>
-                                    <span>→</span>
-                                    <span>{{ $bk->podLocation?->location_code ?? 'POD' }}</span>
+                                    @php
+                                        $polLabel = $bk->polLocation?->code ?: $bk->polLocation?->name;
+                                        $podLabel = $bk->podLocation?->code ?: $bk->podLocation?->name;
+                                    @endphp
+                                    @if ($polLabel || $podLabel)
+                                        <span>{{ $polLabel ?: 'TBA' }}</span>
+                                        <span>→</span>
+                                        <span>{{ $podLabel ?: 'TBA' }}</span>
+                                    @else
+                                        <span class="italic text-gray-400">Chưa cập nhật cảng</span>
+                                    @endif
                                     @if ($bk->etd)
                                         <span class="text-gray-400">· ETD: {{ $bk->etd->format('d/m') }}</span>
                                     @endif

@@ -127,7 +127,14 @@
                                 <td class="px-4 py-3 font-bold text-blue-600 dark:text-blue-400">{{ $inq->inquiry_number }}</td>
                                 <td class="px-4 py-3 font-medium text-gray-800 dark:text-white">{{ $inq->customer?->legal_name ?? 'N/A' }}</td>
                                 <td class="px-4 py-3">
-                                    <span class="rounded bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 text-[10px] font-bold">{{ $inq->transport_mode }} / {{ $inq->direction }}</span>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="rounded bg-gray-100 dark:bg-gray-800 px-1.5 py-0.5 text-[10px] font-bold">{{ $inq->transport_mode }} / {{ $inq->direction }}</span>
+                                        @if ($inq->originLocation || $inq->destinationLocation)
+                                            <span class="rounded bg-blue-50 dark:bg-blue-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-blue-700 dark:text-blue-300">
+                                                {{ $inq->originLocation?->code ?: $inq->originLocation?->name ?: 'TBA' }} &rarr; {{ $inq->destinationLocation?->code ?: $inq->destinationLocation?->name ?: 'TBA' }}
+                                            </span>
+                                        @endif
+                                    </div>
                                     <div class="mt-0.5 text-gray-700 dark:text-gray-300">{{ $inq->cargo_summary }}</div>
                                 </td>
                                 <td class="px-4 py-3 text-gray-500">
@@ -376,6 +383,26 @@
                         <div>
                             <label class="block text-xs font-semibold">Ngày Dự Kiến</label>
                             <input type="date" wire:model="inq_ship_date" class="mt-1 w-full rounded-xl border border-gray-200 p-2 text-xs dark:border-gray-800 dark:bg-gray-800 dark:text-white" />
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold">Cảng / Điểm Đi (POL)</label>
+                            <select wire:model="inq_origin_location_id" class="mt-1 w-full rounded-xl border border-gray-200 p-2 text-xs dark:border-gray-800 dark:bg-gray-800 dark:text-white">
+                                <option value="">-- Chọn điểm đi --</option>
+                                @foreach ($this->locationsList as $loc)
+                                    <option value="{{ $loc->id }}">{{ $loc->code ? $loc->code . ' - ' : '' }}{{ $loc->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold">Cảng / Điểm Đến (POD)</label>
+                            <select wire:model="inq_destination_location_id" class="mt-1 w-full rounded-xl border border-gray-200 p-2 text-xs dark:border-gray-800 dark:bg-gray-800 dark:text-white">
+                                <option value="">-- Chọn điểm đến --</option>
+                                @foreach ($this->locationsList as $loc)
+                                    <option value="{{ $loc->id }}">{{ $loc->code ? $loc->code . ' - ' : '' }}{{ $loc->name }}</option>
+                                @endforeach
+                            </select>
                         </div>
                     </div>
                     <div>
