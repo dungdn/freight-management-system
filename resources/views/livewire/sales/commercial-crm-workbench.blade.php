@@ -105,7 +105,7 @@
     @if ($activeTab === 'INQUIRIES')
         <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 overflow-hidden">
             <div class="p-4 border-b border-gray-100 dark:border-gray-800 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <input type="text" wire:model.live.debounce.300ms="searchKeyword" placeholder="Tìm mã Inquiry hoặc mô tả hàng hóa..."
+                <input type="text" wire:model.live.debounce.300ms="searchKeyword" wire:keydown.enter.prevent="$set('searchKeyword', $event.target.value)" placeholder="Tìm mã Inquiry hoặc mô tả hàng hóa..."
                     class="w-full max-w-sm rounded-xl border border-gray-200 bg-white py-2 px-3 text-xs dark:border-gray-800 dark:bg-gray-900 dark:text-white" />
                 <button type="button" wire:click="$set('showInquiryModal', true)" class="rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700">+ Tạo Inquiry Mới</button>
             </div>
@@ -300,7 +300,7 @@
                         <option value="RECEIVABLE">Doanh Thu (AR / Receivable)</option>
                         <option value="PAYABLE">Chi Phí (AP / Payable)</option>
                     </select>
-                    <input type="text" wire:model.live.debounce.300ms="searchKeyword" placeholder="Tìm diễn giải cước..."
+                    <input type="text" wire:model.live.debounce.300ms="searchKeyword" wire:keydown.enter.prevent="$set('searchKeyword', $event.target.value)" placeholder="Tìm diễn giải cước..."
                         class="rounded-xl border border-gray-200 bg-white py-2 px-3 text-xs dark:border-gray-800 dark:bg-gray-900 dark:text-white" />
                 </div>
                 <button type="button" wire:click="$set('showChargeModal', true)" class="rounded-xl bg-brand-500 px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-600">+ Thêm Dòng Phí AR/AP</button>

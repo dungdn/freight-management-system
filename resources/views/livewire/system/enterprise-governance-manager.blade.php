@@ -157,7 +157,7 @@
     @if ($activeTab === 'USERS')
         <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 overflow-hidden">
             <div class="p-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between">
-                <input type="text" wire:model.live.debounce.300ms="searchKeyword" placeholder="Tìm nhân sự theo tên hoặc email..."
+                <input type="text" wire:model.live.debounce.300ms="searchKeyword" wire:keydown.enter.prevent="$set('searchKeyword', $event.target.value)" placeholder="Tìm nhân sự theo tên hoặc email..."
                     class="w-full max-w-xs rounded-xl border border-gray-200 bg-white py-2 px-3 text-xs dark:border-gray-800 dark:bg-gray-900 dark:text-white" />
             </div>
             <div class="overflow-x-auto">
@@ -336,7 +336,7 @@
     @if ($activeTab === 'AUDIT_TRAIL')
         <div class="space-y-4">
             <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3">
-                <input type="text" wire:model.live.debounce.300ms="searchKeyword" placeholder="Tìm log theo người dùng, hành động, mã chứng từ..."
+                <input type="text" wire:model.live.debounce.300ms="searchKeyword" wire:keydown.enter.prevent="$set('searchKeyword', $event.target.value)" placeholder="Tìm log theo người dùng, hành động, mã chứng từ..."
                     class="w-full max-w-sm rounded-xl border border-gray-200 bg-white py-2 px-3 text-xs dark:border-gray-800 dark:bg-gray-900 dark:text-white" />
 
                 <div class="flex items-center gap-2">

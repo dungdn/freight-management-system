@@ -85,6 +85,11 @@ class CarrierScheduleManager extends Component
         $this->resetPage();
     }
 
+    public function updatedSearchKeyword(): void
+    {
+        $this->resetPage();
+    }
+
     public function openCreateModal(): void
     {
         $this->showCreateModal = true;

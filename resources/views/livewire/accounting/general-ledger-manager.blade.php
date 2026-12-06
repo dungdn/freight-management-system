@@ -168,7 +168,7 @@
                         <span class="absolute inset-y-0 start-0 flex items-center ps-3 text-gray-400">
                             <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                         </span>
-                        <input type="text" wire:model.live.debounce.300ms="searchKeyword"
+                        <input type="text" wire:model.live.debounce.300ms="searchKeyword" wire:keydown.enter.prevent="$set('searchKeyword', $event.target.value)"
                             placeholder="Tìm số phiếu JE, số tham chiếu, diễn giải..."
                             class="w-full rounded-xl border border-gray-200 bg-white py-2 ps-9 pe-4 text-xs text-gray-800 placeholder-gray-400 focus:border-brand-500 focus:outline-none dark:border-gray-800 dark:bg-gray-900 dark:text-white" />
                     </div>

@@ -70,6 +70,11 @@ class EnterpriseGovernanceManager extends Component
         $this->resetPage();
     }
 
+    public function updatedSearchKeyword(): void
+    {
+        $this->resetPage();
+    }
+
     public function openCreateUserModal(): void
     {
         $this->editingUserId = null;

@@ -108,6 +108,11 @@ class CommercialCrmWorkbench extends Component
         $this->resetPage();
     }
 
+    public function updatedSearchKeyword(): void
+    {
+        $this->resetPage();
+    }
+
     public function saveInquiry(): void
     {
         $this->validate([

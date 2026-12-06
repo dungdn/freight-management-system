@@ -88,7 +88,7 @@
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div class="flex flex-1 flex-wrap items-center gap-3">
                 <div class="relative min-w-[240px] flex-1">
-                    <input type="text" wire:model.live.debounce.300ms="search"
+                    <input type="text" wire:model.live.debounce.300ms="search" wire:keydown.enter.prevent="$set('search', $event.target.value)"
                         placeholder="Tìm số Job No, B/L No, tàu chuyến, khách hàng..."
                         class="w-full rounded-xl border border-gray-200 bg-transparent py-2.5 ps-10 pe-4 text-xs text-gray-800 outline-none focus:border-brand-500 dark:border-gray-800 dark:text-white" />
                     <svg class="absolute start-3 top-3 size-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">

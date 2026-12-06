@@ -7,6 +7,6 @@
             category="Operations & Visibility"
         />
 
-        <livewire:operations.global-tracking-manager />
+        <livewire:operations.global-tracking-manager :search="request('search')" />
     </div>
 @endsection

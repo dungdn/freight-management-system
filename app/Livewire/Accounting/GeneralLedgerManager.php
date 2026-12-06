@@ -78,6 +78,11 @@ class GeneralLedgerManager extends Component
         $this->resetPage();
     }
 
+    public function updatedSearchKeyword(): void
+    {
+        $this->resetPage();
+    }
+
     public function openCreateJournalModal(): void
     {
         $this->je_entry_date = now()->toDateString();

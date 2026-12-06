@@ -73,7 +73,7 @@
                     <span class="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-gray-400">
                         <x-svg.search class="size-4" />
                     </span>
-                    <input type="text" wire:model.live.debounce.300ms="search"
+                    <input type="text" wire:model.live.debounce.300ms="search" wire:keydown.enter.prevent="$set('search', $event.target.value)"
                         placeholder="Search D/O #, Job #, Consignee, Container..."
                         class="w-full rounded-lg border border-gray-200 bg-transparent py-2 pe-3 ps-9 text-xs text-gray-800 placeholder:text-gray-400 focus:border-brand-500 focus:outline-hidden dark:border-gray-800 dark:text-white/90" />
                 </div>

@@ -27,7 +27,7 @@
                 <!-- Search Input Bar -->
                 <div class="pt-2">
                     <div class="relative flex items-center">
-                        <input type="text" wire:model.live.debounce.300ms="keyword"
+                        <input type="text" wire:model.live.debounce.300ms="keyword" wire:keydown.enter.prevent="$set('keyword', $event.target.value)"
                             placeholder="Nhập số Container (VD: TGHU1234567), B/L No (VD: HBL26-000001), hoặc Job No..."
                             class="w-full rounded-2xl border-2 border-white/30 bg-white/10 py-3.5 ps-12 pe-28 text-sm text-white placeholder-white/60 backdrop-blur-md outline-none transition focus:border-white focus:bg-white focus:text-gray-900 focus:placeholder-gray-400" />
                         <svg class="absolute start-4 size-5 text-white/70" fill="none" viewBox="0 0 24 24" stroke="currentColor">

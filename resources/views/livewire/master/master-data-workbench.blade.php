@@ -105,7 +105,7 @@
     @if ($activeTab === 'PORTS')
         <div class="space-y-6">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/3">
-                <input type="text" wire:model.live.debounce.300ms="searchKeyword" placeholder="Tìm mã UN/LOCODE, mã IATA hoặc tên cảng/sân bay..."
+                <input type="text" wire:model.live.debounce.300ms="searchKeyword" wire:keydown.enter.prevent="$set('searchKeyword', $event.target.value)" placeholder="Tìm mã UN/LOCODE, mã IATA hoặc tên cảng/sân bay..."
                     class="w-full max-w-sm rounded-xl border border-gray-200 bg-white py-2 px-3 text-xs dark:border-gray-800 dark:bg-gray-900 dark:text-white" />
                 <div class="flex items-center gap-2">
                     <button type="button" wire:click="$set('showPortModal', true)" class="rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700">+ Thêm Cảng Biển</button>
@@ -181,7 +181,7 @@
     @if ($activeTab === 'CHARGES')
         <div class="rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 overflow-hidden">
             <div class="p-4 border-b border-gray-100 dark:border-gray-800 flex items-center justify-between gap-3">
-                <input type="text" wire:model.live.debounce.300ms="searchKeyword" placeholder="Tìm mã phí (OF, THC, DO, CFS...)..."
+                <input type="text" wire:model.live.debounce.300ms="searchKeyword" wire:keydown.enter.prevent="$set('searchKeyword', $event.target.value)" placeholder="Tìm mã phí (OF, THC, DO, CFS...)..."
                     class="w-full max-w-xs rounded-xl border border-gray-200 bg-white py-2 px-3 text-xs dark:border-gray-800 dark:bg-gray-900 dark:text-white" />
                 <button type="button" wire:click="$set('showChargeModal', true)" class="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700">+ Tạo Mã Phí Mới</button>
             </div>

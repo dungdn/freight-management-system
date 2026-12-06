@@ -39,13 +39,13 @@
             <!-- Search (desktop only) -->
             <div class="hidden xl:flex items-center gap-4" x-data="{}"
                 @keydown.window="if (($event.metaKey || $event.ctrlKey) && $event.key.toLowerCase() === 'k') { $event.preventDefault(); $refs.searchInput?.focus(); }">
-                <form @submit.prevent>
+                <form action="{{ route('operations.tracking') }}" method="GET">
                     <x-ui.field class="xl:w-96">
                         <x-ui.input-group class="border-gray-200 bg-transparent dark:border-gray-800 dark:bg-white/3">
                             <x-ui.input-group.addon align="inline-start">
                                 <x-svg.search class="size-5 text-gray-500 dark:text-gray-400" />
                             </x-ui.input-group.addon>
-                            <x-ui.input-group.input x-ref="searchInput" type="text" placeholder="{{ __('header.searchPlaceholder') }}"
+                            <x-ui.input-group.input x-ref="searchInput" name="search" value="{{ request('search') }}" type="text" placeholder="{{ __('header.searchPlaceholder') }}"
                                 class="text-gray-800 placeholder:text-gray-400 dark:text-white/90 dark:placeholder:text-white/30" />
                             <x-ui.input-group.addon align="inline-end">
                                 <x-ui.badge variant="light" color="gray" size="sm"
